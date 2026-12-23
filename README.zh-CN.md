@@ -9,7 +9,7 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](./LICENSE)
-[![Release](https://img.shields.io/github/v/release/113210390802/WireLens?label=下载%20Windows%20安装包&color=10b981)](https://github.com/113210390802/WireLens/releases/latest)
+[![Release](https://img.shields.io/github/v/release/LG0216/WireLens?label=下载%20Windows%20安装包&color=10b981)](https://github.com/LG0216/WireLens/releases/latest)
 
 </div>
 
@@ -19,7 +19,7 @@
 
 无需配置开发环境，直接前往 GitHub Releases 下载最新安装包即可使用：
 
-* **Windows 10 / 11 (64 位)**：打开 [**GitHub Releases 最新版本**](https://github.com/113210390802/WireLens/releases/latest)，下载以下任意一种安装包：
+* **Windows 10 / 11 (64 位)**：打开 [**GitHub Releases 最新版本**](https://github.com/LG0216/WireLens/releases/latest)，下载以下任意一种安装包：
   * `WireLens_0.1.0_x64-setup.exe` *（NSIS 安装包，推荐）*
   * `WireLens_0.1.0_x64_en-US.msi` *（MSI 安装包）*
 

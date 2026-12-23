@@ -9,7 +9,7 @@ Built with **Rust + Tauri v2 + React + TypeScript**.
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](./LICENSE)
-[![Release](https://img.shields.io/github/v/release/113210390802/WireLens?label=Download%20Windows%20Installer&color=10b981)](https://github.com/113210390802/WireLens/releases/latest)
+[![Release](https://img.shields.io/github/v/release/LG0216/WireLens?label=Download%20Windows%20Installer&color=10b981)](https://github.com/LG0216/WireLens/releases/latest)
 
 </div>
 
@@ -19,7 +19,7 @@ Built with **Rust + Tauri v2 + React + TypeScript**.
 
 No build tools required — download the latest Windows installer directly from GitHub Releases:
 
-* **Windows 10 / 11 (x64)**: Go to [**GitHub Releases (Latest)**](https://github.com/113210390802/WireLens/releases/latest) and download:
+* **Windows 10 / 11 (x64)**: Go to [**GitHub Releases (Latest)**](https://github.com/LG0216/WireLens/releases/latest) and download:
   * `WireLens_0.1.0_x64-setup.exe` *(NSIS installer, recommended)*
   * `WireLens_0.1.0_x64_en-US.msi` *(MSI installer)*
 
