@@ -10,6 +10,7 @@ import {
 import { useSessionStore } from "../store/useSessionStore";
 import { bytesToAscii, bytesToHex } from "../lib/modbusClient";
 import { sendHexFrame } from "../lib/runtimeBridge";
+import { I18N } from "../lib/i18n";
 
 const ROW_HEIGHT = 28;
 const OVERSCAN = 8;
@@ -25,9 +26,11 @@ export const FrameLogPanel: React.FC = () => {
     frames,
     selectedFrameId,
     protocol,
+    lang,
     setSelectedFrameId,
     clearLogs,
   } = useSessionStore();
+  const t = I18N[lang];
 
   const [filterText, setFilterText] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
@@ -111,7 +114,7 @@ export const FrameLogPanel: React.FC = () => {
             <input
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
-              placeholder="Filter hex, function code, summary..."
+              placeholder={t.filterPlaceholder}
               className="w-full bg-slate-950 border border-slate-800 rounded pl-7 pr-2 py-1 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
             />
           </div>
@@ -124,13 +127,13 @@ export const FrameLogPanel: React.FC = () => {
             }`}
           >
             <AlertTriangle className="w-3 h-3" />
-            CRC Err
+            {t.crcErrFilter}
           </button>
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px]">
           <span className="text-slate-500 font-mono mr-2">
-            {filteredFrames.length.toLocaleString()} frames
+            {filteredFrames.length.toLocaleString()} {t.framesUnit}
           </span>
           <button
             onClick={() => setShowAscii((v) => !v)}
@@ -144,7 +147,7 @@ export const FrameLogPanel: React.FC = () => {
           </button>
           <button
             onClick={() => setAutoScroll((v) => !v)}
-            title="Auto Scroll"
+            title={t.autoScrollTitle}
             className={`p-1 rounded border ${
               autoScroll
                 ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300"
@@ -155,14 +158,14 @@ export const FrameLogPanel: React.FC = () => {
           </button>
           <button
             onClick={handleExportCsv}
-            title="Export CSV"
+            title={t.exportCsvTitle}
             className="p-1 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-100"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={clearLogs}
-            title="Clear Logs"
+            title={t.clearLogsTitle}
             className="p-1 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-rose-400"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -173,10 +176,10 @@ export const FrameLogPanel: React.FC = () => {
       {/* Table Header */}
       <div className="grid grid-cols-[64px_92px_48px_1fr_220px] gap-2 px-3 py-1 bg-slate-900/40 border-b border-slate-800 text-[10px] font-mono uppercase tracking-wider text-slate-500 shrink-0">
         <span>#</span>
-        <span>Time</span>
-        <span>Dir</span>
-        <span>{showAscii ? "ASCII Payload" : "Raw Hex Payload"}</span>
-        <span>Decoded Summary</span>
+        <span>{t.colTime}</span>
+        <span>{t.colDir}</span>
+        <span>{showAscii ? t.colAsciiPayload : t.colHexPayload}</span>
+        <span>{t.colSummary}</span>
       </div>
 
       {/* Virtualized Rows */}
@@ -253,7 +256,7 @@ export const FrameLogPanel: React.FC = () => {
       <div className="p-2 bg-slate-900/80 border-t border-slate-800 flex flex-col gap-1.5 shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] font-mono text-slate-500 uppercase">
-            Presets:
+            {t.presetsLabel}
           </span>
           {PRESET_FRAMES.map((p) => (
             <button
@@ -270,7 +273,7 @@ export const FrameLogPanel: React.FC = () => {
             value={txInput}
             onChange={(e) => setTxInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder="Enter Hex bytes, e.g. 01 03 00 00 00 08 44 0C"
+            placeholder={t.txPlaceholder}
             className="flex-1 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500"
           />
           <button
@@ -278,7 +281,7 @@ export const FrameLogPanel: React.FC = () => {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium"
           >
             <Send className="w-3.5 h-3.5" />
-            Send TX
+            {t.sendTx}
           </button>
         </div>
       </div>

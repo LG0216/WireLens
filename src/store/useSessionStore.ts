@@ -85,6 +85,16 @@ const initialStats: StreamStats = {
   crc_errors: 0,
 };
 
+const loadSavedLang = (): UiLang => {
+  try {
+    const saved = window.localStorage.getItem("wirelens_lang");
+    if (saved === "en" || saved === "zh") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "zh";
+};
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   connected: false,
   transportKind: "mock",
@@ -138,7 +148,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       { name: "Bus Voltage", offset: 15, length: 4, field_type: "f32_be", scale: 1, unit: "V" },
     ],
   },
-  lang: "zh",
+  lang: loadSavedLang(),
   dbcText: DEFAULT_DBC_TEXT,
   errorMessage: null,
 
@@ -160,7 +170,14 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setRegisterDataType: (registerDataType) => set({ registerDataType }),
   setAutomationRules: (automationRules) => set({ automationRules }),
   setCustomSchema: (customSchema) => set({ customSchema }),
-  setLang: (lang) => set({ lang }),
+  setLang: (lang) => {
+    try {
+      window.localStorage.setItem("wirelens_lang", lang);
+    } catch {
+      // ignore
+    }
+    set({ lang });
+  },
   setDbcText: (dbcText) => set({ dbcText }),
   toggleWaveformPaused: () => set((s) => ({ waveformPaused: !s.waveformPaused })),
   setErrorMessage: (errorMessage) => set({ errorMessage }),

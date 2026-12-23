@@ -3,6 +3,7 @@ import { Plus, Trash2, Zap } from "lucide-react";
 import { useSessionStore } from "../store/useSessionStore";
 import { bytesToHex } from "../lib/modbusClient";
 import { runStressBurst, syncAutomationRules } from "../lib/runtimeBridge";
+import { I18N } from "../lib/i18n";
 import type {
   AutoReplyRule,
   CustomFieldDef,
@@ -111,8 +112,10 @@ export const AutomationPanel: React.FC = () => {
     frames,
     selectedFrameId,
     protocol,
+    lang,
     setCustomSchema,
   } = useSessionStore();
+  const t = I18N[lang];
 
   const [newName, setNewName] = useState("Custom Trigger");
   const [newMode, setNewMode] = useState<MatchMode>("hex_prefix");
@@ -196,10 +199,10 @@ export const AutomationPanel: React.FC = () => {
       <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase text-slate-400">
-            Auto-Reply Trigger Rules
+            {t.autoRulesTitle}
           </span>
           <span className="text-[10px] font-mono text-cyan-400">
-            {automationRules.filter((r) => r.enabled).length} active
+            {automationRules.filter((r) => r.enabled).length} {t.activeSuffix}
           </span>
         </div>
 
@@ -241,7 +244,7 @@ export const AutomationPanel: React.FC = () => {
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Rule name"
+              placeholder={t.ruleNamePlaceholder}
               className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-100"
             />
             <select
@@ -249,22 +252,22 @@ export const AutomationPanel: React.FC = () => {
               onChange={(e) => setNewMode(e.target.value as MatchMode)}
               className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-100"
             >
-              <option value="hex_prefix">Hex Prefix</option>
-              <option value="hex_contains">Hex Contains</option>
-              <option value="any_rx">Any Rx Frame</option>
+              <option value="hex_prefix">{t.matchPrefix}</option>
+              <option value="hex_contains">{t.matchContains}</option>
+              <option value="any_rx">{t.matchAny}</option>
             </select>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <input
               value={newMatchHex}
               onChange={(e) => setNewMatchHex(e.target.value)}
-              placeholder="Match Hex (e.g. AA 55)"
+              placeholder={t.matchHexPlaceholder}
               className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-100"
             />
             <input
               value={newReplyHex}
               onChange={(e) => setNewReplyHex(e.target.value)}
-              placeholder="Reply Hex"
+              placeholder={t.replyHexPlaceholder}
               className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-[11px] text-slate-100"
             />
           </div>
@@ -276,13 +279,13 @@ export const AutomationPanel: React.FC = () => {
                 onChange={(e) => setNewCrc(e.target.checked)}
                 className="accent-cyan-400"
               />
-              Append CRC-16
+              {t.appendCrc16}
             </label>
             <button
               onClick={handleAddRule}
               className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] flex items-center gap-1"
             >
-              <Plus className="w-3 h-3" /> Add Rule
+              <Plus className="w-3 h-3" /> {t.addRule}
             </button>
           </div>
         </div>
@@ -291,7 +294,7 @@ export const AutomationPanel: React.FC = () => {
       {/* Stress Burst Sender */}
       <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">
         <div className="text-[10px] font-mono uppercase text-slate-400">
-          Stress Test Burst Sender
+          {t.stressBurstTitle}
         </div>
         <input
           value={burstHex}
@@ -300,7 +303,7 @@ export const AutomationPanel: React.FC = () => {
         />
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-slate-400">Frames Count</span>
+            <span className="text-[10px] text-slate-400">{t.burstCount}</span>
             <input
               type="number"
               min={1}
@@ -311,7 +314,7 @@ export const AutomationPanel: React.FC = () => {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-slate-400">Interval (ms)</span>
+            <span className="text-[10px] text-slate-400">{t.burstInterval}</span>
             <input
               type="number"
               min={0}
@@ -328,7 +331,9 @@ export const AutomationPanel: React.FC = () => {
           className="w-full py-1.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-medium flex items-center justify-center gap-1.5 disabled:opacity-50"
         >
           <Zap className="w-3.5 h-3.5" />
-          {burstBusy ? "Sending Burst..." : `Fire ${burstCount} Frames`}
+          {burstBusy
+            ? t.sendingBurst
+            : `${t.fireBurstPrefix} ${burstCount} ${t.fireBurstSuffix}`}
         </button>
       </div>
 
@@ -336,7 +341,7 @@ export const AutomationPanel: React.FC = () => {
       <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase text-slate-400">
-            Custom Binary Decoder: {customSchema.name}
+            {t.customDecoderTitle}: {customSchema.name}
           </span>
           <button
             onClick={() => {
@@ -345,7 +350,7 @@ export const AutomationPanel: React.FC = () => {
             }}
             className="text-[10px] font-mono text-cyan-400 hover:underline"
           >
-            {editingSchema ? "Cancel" : "Edit JSON"}
+            {editingSchema ? t.cancel : t.editJson}
           </button>
         </div>
 
@@ -361,12 +366,12 @@ export const AutomationPanel: React.FC = () => {
               onClick={handleSaveSchema}
               className="py-1 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-medium text-[11px]"
             >
-              Apply Schema
+              {t.applySchema}
             </button>
           </div>
         ) : !selectedFrame ? (
           <div className="text-[11px] text-slate-500 py-2">
-            Connect or select a frame to decode with custom binary schema.
+            {t.customDecoderEmpty}
           </div>
         ) : (
           <div className="divide-y divide-slate-800/80 border border-slate-800 rounded overflow-hidden">

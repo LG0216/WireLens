@@ -236,12 +236,12 @@ export const InspectorPanel: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3 text-xs">
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5">
             <div className="text-[10px] font-mono uppercase text-slate-400">
-              Modbus Master Request Builder ({protocol === "modbus_tcp" ? "TCP" : "RTU"})
+              {t.masterBuilderTitle} ({protocol === "modbus_tcp" ? "TCP" : "RTU"})
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-slate-400">Slave / Unit ID</span>
+                <span className="text-[11px] text-slate-400">{t.slaveId}</span>
                 <input
                   type="number"
                   min={0}
@@ -253,7 +253,7 @@ export const InspectorPanel: React.FC = () => {
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-slate-400">Start Address</span>
+                <span className="text-[11px] text-slate-400">{t.startAddr}</span>
                 <input
                   type="number"
                   min={0}
@@ -266,7 +266,7 @@ export const InspectorPanel: React.FC = () => {
             </div>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-slate-400">Function Code</span>
+              <span className="text-[11px] text-slate-400">{t.funcCode}</span>
               <select
                 value={fc}
                 onChange={(e) =>
@@ -274,16 +274,16 @@ export const InspectorPanel: React.FC = () => {
                 }
                 className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
               >
-                <option value={0x03}>0x03 — Read Holding Registers</option>
-                <option value={0x04}>0x04 — Read Input Registers</option>
-                <option value={0x06}>0x06 — Write Single Register</option>
-                <option value={0x10}>0x10 — Write Multiple Registers</option>
+                <option value={0x03}>{t.fc03}</option>
+                <option value={0x04}>{t.fc04}</option>
+                <option value={0x06}>{t.fc06}</option>
+                <option value={0x10}>{t.fc10}</option>
               </select>
             </label>
 
             {fc === 0x03 || fc === 0x04 ? (
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-slate-400">Quantity (Registers)</span>
+                <span className="text-[11px] text-slate-400">{t.quantityRegs}</span>
                 <input
                   type="number"
                   min={1}
@@ -296,9 +296,7 @@ export const InspectorPanel: React.FC = () => {
             ) : (
               <label className="flex flex-col gap-1">
                 <span className="text-[11px] text-slate-400">
-                  {fc === 0x06
-                    ? "Register Value (dec or 0x hex)"
-                    : "Register Values (comma separated)"}
+                  {fc === 0x06 ? t.singleRegVal : t.multiRegVals}
                 </span>
                 <input
                   value={writeValuesStr}
@@ -311,7 +309,7 @@ export const InspectorPanel: React.FC = () => {
 
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-mono uppercase text-slate-500">
-                Generated Frame (Auto CRC-16)
+                {t.generatedFrame}
               </span>
               <div className="p-2 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-cyan-300 break-all">
                 {masterPreviewHex}
@@ -323,14 +321,14 @@ export const InspectorPanel: React.FC = () => {
               className="w-full py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium flex items-center justify-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" />
-              Send Request Once
+              {t.sendOnce}
             </button>
           </div>
 
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono uppercase text-slate-400">
-                Auto-Poll Scheduler
+                {t.autoPollTitle}
               </span>
               <span
                 className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
@@ -339,12 +337,12 @@ export const InspectorPanel: React.FC = () => {
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                {polling ? "RUNNING" : "IDLE"}
+                {polling ? t.statusRunning : t.statusIdle}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-400">Interval (ms)</span>
+              <span className="text-[11px] text-slate-400">{t.pollInterval}</span>
               <select
                 value={pollIntervalMs}
                 onChange={(e) => setPollIntervalMs(Number(e.target.value))}
@@ -369,12 +367,12 @@ export const InspectorPanel: React.FC = () => {
               {polling ? (
                 <>
                   <Square className="w-3.5 h-3.5 fill-current" />
-                  Stop Auto-Poll
+                  {t.stopPoll}
                 </>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  Start Auto-Poll
+                  {t.startPoll}
                 </>
               )}
             </button>
@@ -385,7 +383,7 @@ export const InspectorPanel: React.FC = () => {
           {/* Endianness & Type Controls */}
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Data Type</span>
+              <span className="text-slate-400">{t.dataType}</span>
               <select
                 value={registerDataType}
                 onChange={(e) =>
@@ -403,7 +401,7 @@ export const InspectorPanel: React.FC = () => {
             {(registerDataType === "float32" ||
               registerDataType === "int32") && (
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">32-bit Byte Order</span>
+                <span className="text-slate-400">{t.byteOrder32}</span>
                 <div className="flex items-center gap-1">
                   {BYTE_ORDERS.map((order) => (
                     <button
@@ -426,7 +424,7 @@ export const InspectorPanel: React.FC = () => {
           {/* Live Register Values */}
           <div className="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
             <div className="px-2.5 py-1.5 bg-slate-900/80 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400 flex justify-between">
-              <span>Holding Registers (40001+)</span>
+              <span>{t.holdingRegsTitle}</span>
               <span>{byteOrder}</span>
             </div>
 
@@ -435,6 +433,7 @@ export const InspectorPanel: React.FC = () => {
                 {[0, 1, 2, 3].map((pairIdx) => {
                   const hi = registers[pairIdx * 2] ?? 0;
                   const lo = registers[pairIdx * 2 + 1] ?? 0;
+                  const chLabel = [t.chTemp, t.chPressure, t.chRpm, t.chVoltage][pairIdx];
                   const decodedVal =
                     registerDataType === "float32"
                       ? decodeRegisterPairFloat32(hi, lo, byteOrder).toFixed(3)
@@ -446,7 +445,7 @@ export const InspectorPanel: React.FC = () => {
                     >
                       <div className="flex flex-col">
                         <span className="text-slate-200 font-medium">
-                          {CHANNEL_LABELS[pairIdx]}
+                          {chLabel}
                         </span>
                         <span className="font-mono text-[10px] text-slate-500">
                           Reg {pairIdx * 2}..{pairIdx * 2 + 1} · 0x
@@ -504,7 +503,7 @@ export const InspectorPanel: React.FC = () => {
                     }}
                     className="text-[10px] font-mono text-cyan-400 hover:underline"
                   >
-                    {editingDbc ? "Cancel" : t.dbcEditor}
+                    {editingDbc ? t.cancel : t.dbcEditor}
                   </button>
                 </div>
                 <div className="p-2 rounded bg-slate-900 font-mono text-[11px] text-slate-300 break-all">
@@ -533,7 +532,7 @@ export const InspectorPanel: React.FC = () => {
               ) : (
                 <div className="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
                   <div className="px-2.5 py-1.5 bg-slate-900/80 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
-                    DBC Physical Signals
+                    {t.dbcSignals}
                   </div>
                   <div className="divide-y divide-slate-800/70">
                     {(canDecoded?.signals ?? []).map((sig) => (
@@ -615,7 +614,7 @@ export const InspectorPanel: React.FC = () => {
             </div>
           ) : !selectedFrame || !decoded ? (
             <div className="text-xs text-slate-500 text-center py-10">
-              Select any frame in the log to inspect byte-level semantic fields.
+              {t.selectFrameHint}
             </div>
           ) : (
             <>
@@ -649,7 +648,7 @@ export const InspectorPanel: React.FC = () => {
 
               <div className="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
                 <div className="px-2.5 py-1.5 bg-slate-900/80 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
-                  Byte-Level Semantic Fields
+                  {t.byteLevelFields}
                 </div>
                 <div className="divide-y divide-slate-800/70">
                   {decoded.fields.map((field, idx) => (

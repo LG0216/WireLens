@@ -12,64 +12,248 @@ BO_ 512 Motor_Telemetry: 8 MCU
  SG_ InverterTemp : 32|8@1- (1,0) [-40|150] "°C"
 `;
 
-export const I18N: Record<
-  UiLang,
-  {
-    connect: string;
-    stop: string;
-    oscilloscope: string;
-    freeze: string;
-    resume: string;
-    registers: string;
-    masterPoll: string;
-    autoTab: string;
-    decoderTab: string;
-    sendTx: string;
-    mockMode: string;
-    serialMode: string;
-    tcpMode: string;
-    dbcEditor: string;
-    applyDbc: string;
-    mqttTopic: string;
-    mqttPayload: string;
-  }
-> = {
+export const I18N = {
   zh: {
+    // TopBar
+    rustEngine: "RUST 原生引擎",
+    browserPreview: "浏览器预览",
     connect: "连接",
     stop: "断开",
+    mockMode: "Mock 模拟器 (零硬件)",
+    serialMode: "串口 (UART / RS485)",
+    tcpMode: "TCP 客户端",
+    noPorts: "无可用串口",
+    refreshPorts: "刷新串口列表",
+    rateLabel: "速率",
+    totalLabel: "总帧数",
+    crcErrLabel: "CRC 错误",
+    exportWorkspace: "导出工作区 JSON",
+    importWorkspace: "导入工作区 JSON",
+    commandPaletteTitle: "快捷命令面板 (Ctrl+K)",
+
+    // Waveform
     oscilloscope: "实时多通道示波器",
     freeze: "冻结",
     resume: "继续",
+
+    // FrameLogPanel
+    filterPlaceholder: "过滤 Hex、功能码、语义摘要...",
+    crcErrFilter: "仅看 CRC 错",
+    framesUnit: "帧",
+    autoScrollTitle: "自动滚动到底部",
+    exportCsvTitle: "导出 CSV 日志",
+    clearLogsTitle: "清空日志",
+    colTime: "时间",
+    colDir: "方向",
+    colHexPayload: "原始 Hex 载荷",
+    colAsciiPayload: "ASCII 载荷",
+    colSummary: "语义解码摘要",
+    presetsLabel: "快捷预设:",
+    txPlaceholder: "输入十六进制报文，例如 01 03 00 00 00 08 44 0C",
+    sendTx: "发送 TX",
+
+    // Inspector Tabs
     registers: "寄存器",
     masterPoll: "主站/轮询",
     autoTab: "自动化",
     decoderTab: "解码器",
-    sendTx: "发送 TX",
-    mockMode: "Mock 模拟器 (零硬件)",
-    serialMode: "串口 (UART / RS485)",
-    tcpMode: "TCP 客户端",
+
+    // Registers & Endianness
+    dataType: "数据类型",
+    byteOrder32: "32 位字节序",
+    holdingRegsTitle: "保持寄存器 (40001+)",
+    chTemp: "CH0 · 温度 (°C)",
+    chPressure: "CH1 · 压力 (kPa)",
+    chRpm: "CH2 · 电机转速 (RPM)",
+    chVoltage: "CH3 · 母线电压 (V)",
+
+    // Modbus Master / Auto-Poll
+    masterBuilderTitle: "Modbus 主站请求构造器",
+    slaveId: "从站地址 (Unit ID)",
+    startAddr: "起始地址",
+    funcCode: "功能码",
+    fc03: "0x03 — 读保持寄存器",
+    fc04: "0x04 — 读输入寄存器",
+    fc06: "0x06 — 写单个寄存器",
+    fc10: "0x10 — 写多个寄存器",
+    quantityRegs: "读取数量 (寄存器数)",
+    singleRegVal: "写入值 (十进制或 0x 十六进制)",
+    multiRegVals: "写入值列表 (逗号分隔)",
+    generatedFrame: "生成的报文 (自动计算 CRC-16)",
+    sendOnce: "单次发送请求",
+    autoPollTitle: "定时自动轮询器",
+    statusRunning: "运行中",
+    statusIdle: "已停止",
+    pollInterval: "轮询周期 (ms)",
+    startPoll: "开启定时轮询",
+    stopPoll: "停止定时轮询",
+
+    // Decoder
+    selectFrameHint: "在左侧报文流中点击任意一帧，查看逐字节语义解析。",
+    byteLevelFields: "逐字节语义字段",
     dbcEditor: "编辑 DBC",
+    cancel: "取消",
     applyDbc: "应用 DBC",
+    dbcSignals: "DBC 物理信号解码",
     mqttTopic: "MQTT 主题",
     mqttPayload: "载荷内容",
+
+    // AutomationPanel
+    autoRulesTitle: "自动应答触发规则",
+    activeSuffix: "条已启用",
+    ruleNamePlaceholder: "规则名称",
+    matchPrefix: "Hex 前缀匹配",
+    matchContains: "Hex 包含匹配",
+    matchAny: "任意接收帧",
+    matchHexPlaceholder: "匹配 Hex (如 AA 55)",
+    replyHexPlaceholder: "回复 Hex 载荷",
+    appendCrc16: "自动追加 CRC-16",
+    addRule: "添加规则",
+    stressBurstTitle: "突发压测发送器 (Stress Burst)",
+    burstCount: "发送帧数",
+    burstInterval: "帧间隔 (ms)",
+    sendingBurst: "正在发送压测流...",
+    fireBurstPrefix: "连续发送",
+    fireBurstSuffix: "帧",
+    customDecoderTitle: "自定义二进制解码器",
+    editJson: "编辑 JSON",
+    applySchema: "应用解码模板",
+    customDecoderEmpty: "连接或选中一帧报文后，将按自定义模板实时解码。",
+
+    // CommandPalette
+    palettePlaceholder: "输入命令关键字... (按 Esc 关闭)",
+    noMatchingCmds: "没有匹配的命令",
+    cmdDisconnect: "断开当前连接会话",
+    cmdConnect: "启动当前连接会话",
+    cmdResumeWave: "恢复实时波形刷新",
+    cmdFreezeWave: "冻结当前波形画面",
+    cmdQuickFc03: "快速发送 Modbus FC03 读取 (从站 1, 寄存器 0..8)",
+    cmdClearLogs: "清空已捕获的报文日志与统计",
+    cmdSwitchEndianPrefix: "切换 32 位字节序为",
+    cmdExportWs: "导出当前工作区配置 (JSON)",
+    hintTransport: "传输",
+    hintOscilloscope: "示波器",
+    hintModbus: "Modbus",
+    hintMonitor: "监控",
+    hintEndian: "字节序",
+    hintWorkspace: "工作区",
   },
   en: {
+    rustEngine: "RUST ENGINE",
+    browserPreview: "BROWSER PREVIEW",
     connect: "Connect",
     stop: "Stop",
+    mockMode: "Mock Simulator (No HW)",
+    serialMode: "Serial Port (UART/RS485)",
+    tcpMode: "TCP Client",
+    noPorts: "No Ports",
+    refreshPorts: "Refresh Serial Ports",
+    rateLabel: "RATE",
+    totalLabel: "TOTAL",
+    crcErrLabel: "CRC ERR",
+    exportWorkspace: "Export Workspace JSON",
+    importWorkspace: "Import Workspace JSON",
+    commandPaletteTitle: "Command Palette (Ctrl+K)",
+
     oscilloscope: "Real-Time Oscilloscope",
     freeze: "Freeze",
     resume: "Resume",
+
+    filterPlaceholder: "Filter hex, function code, summary...",
+    crcErrFilter: "CRC Err",
+    framesUnit: "frames",
+    autoScrollTitle: "Auto Scroll",
+    exportCsvTitle: "Export CSV",
+    clearLogsTitle: "Clear Logs",
+    colTime: "Time",
+    colDir: "Dir",
+    colHexPayload: "Raw Hex Payload",
+    colAsciiPayload: "ASCII Payload",
+    colSummary: "Decoded Summary",
+    presetsLabel: "Presets:",
+    txPlaceholder: "Enter Hex bytes, e.g. 01 03 00 00 00 08 44 0C",
+    sendTx: "Send TX",
+
     registers: "Registers",
     masterPoll: "Master / Poll",
     autoTab: "Auto",
     decoderTab: "Decoder",
-    sendTx: "Send TX",
-    mockMode: "Mock Simulator (No HW)",
-    serialMode: "Serial Port (UART/RS485)",
-    tcpMode: "TCP Client",
+
+    dataType: "Data Type",
+    byteOrder32: "32-bit Byte Order",
+    holdingRegsTitle: "Holding Registers (40001+)",
+    chTemp: "CH0 · Temperature (°C)",
+    chPressure: "CH1 · Pressure (kPa)",
+    chRpm: "CH2 · Motor Speed (RPM)",
+    chVoltage: "CH3 · Bus Voltage (V)",
+
+    masterBuilderTitle: "Modbus Master Request Builder",
+    slaveId: "Slave / Unit ID",
+    startAddr: "Start Address",
+    funcCode: "Function Code",
+    fc03: "0x03 — Read Holding Registers",
+    fc04: "0x04 — Read Input Registers",
+    fc06: "0x06 — Write Single Register",
+    fc10: "0x10 — Write Multiple Registers",
+    quantityRegs: "Quantity (Registers)",
+    singleRegVal: "Register Value (dec or 0x hex)",
+    multiRegVals: "Register Values (comma separated)",
+    generatedFrame: "Generated Frame (Auto CRC-16)",
+    sendOnce: "Send Request Once",
+    autoPollTitle: "Auto-Poll Scheduler",
+    statusRunning: "RUNNING",
+    statusIdle: "IDLE",
+    pollInterval: "Interval (ms)",
+    startPoll: "Start Auto-Poll",
+    stopPoll: "Stop Auto-Poll",
+
+    selectFrameHint:
+      "Select any frame in the log to inspect byte-level semantic fields.",
+    byteLevelFields: "Byte-Level Semantic Fields",
     dbcEditor: "Edit DBC",
+    cancel: "Cancel",
     applyDbc: "Apply DBC",
+    dbcSignals: "DBC Physical Signals",
     mqttTopic: "MQTT Topic",
     mqttPayload: "Payload",
+
+    autoRulesTitle: "Auto-Reply Trigger Rules",
+    activeSuffix: "active",
+    ruleNamePlaceholder: "Rule name",
+    matchPrefix: "Hex Prefix",
+    matchContains: "Hex Contains",
+    matchAny: "Any Rx Frame",
+    matchHexPlaceholder: "Match Hex (e.g. AA 55)",
+    replyHexPlaceholder: "Reply Hex",
+    appendCrc16: "Append CRC-16",
+    addRule: "Add Rule",
+    stressBurstTitle: "Stress Test Burst Sender",
+    burstCount: "Frames Count",
+    burstInterval: "Interval (ms)",
+    sendingBurst: "Sending Burst...",
+    fireBurstPrefix: "Fire",
+    fireBurstSuffix: "Frames",
+    customDecoderTitle: "Custom Binary Decoder",
+    editJson: "Edit JSON",
+    applySchema: "Apply Schema",
+    customDecoderEmpty:
+      "Connect or select a frame to decode with custom binary schema.",
+
+    palettePlaceholder: "Type a command... (Esc to close)",
+    noMatchingCmds: "No matching commands",
+    cmdDisconnect: "Disconnect Active Session",
+    cmdConnect: "Connect Active Session",
+    cmdResumeWave: "Resume Real-Time Waveform",
+    cmdFreezeWave: "Freeze Waveform",
+    cmdQuickFc03: "Send Quick Modbus FC03 Read (Slave 1, Reg 0..8)",
+    cmdClearLogs: "Clear Captured Frame Logs & Stats",
+    cmdSwitchEndianPrefix: "Switch 32-bit Byte Order to",
+    cmdExportWs: "Export Workspace Configuration JSON",
+    hintTransport: "Transport",
+    hintOscilloscope: "Oscilloscope",
+    hintModbus: "Modbus",
+    hintMonitor: "Monitor",
+    hintEndian: "Endianness",
+    hintWorkspace: "Workspace",
   },
-};
+} as const satisfies Record<UiLang, Record<string, string>>;

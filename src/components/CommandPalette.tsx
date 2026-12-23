@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useSessionStore } from "../store/useSessionStore";
 import { sendHexFrame, startSession, stopSession } from "../lib/runtimeBridge";
+import { I18N } from "../lib/i18n";
 import type { ByteOrder } from "../types/protocol";
 
 interface CommandPaletteProps {
@@ -27,11 +28,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     connected,
     waveformPaused,
     protocol,
+    lang,
     toggleWaveformPaused,
     clearLogs,
     setByteOrder,
     exportConfig,
   } = useSessionStore();
+  const t = I18N[lang];
 
   useEffect(() => {
     if (open) setQuery("");
@@ -42,43 +45,43 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const actions = [
     {
       id: "toggle-conn",
-      label: connected ? "Disconnect Active Session" : "Connect Active Session",
-      hint: "Transport",
+      label: connected ? t.cmdDisconnect : t.cmdConnect,
+      hint: t.hintTransport,
       icon: connected ? Square : Play,
       run: () => (connected ? stopSession() : startSession()),
     },
     {
       id: "toggle-wave",
-      label: waveformPaused ? "Resume Real-Time Waveform" : "Freeze Waveform",
-      hint: "Oscilloscope",
+      label: waveformPaused ? t.cmdResumeWave : t.cmdFreezeWave,
+      hint: t.hintOscilloscope,
       icon: waveformPaused ? Play : Pause,
       run: () => toggleWaveformPaused(),
     },
     {
       id: "send-fc03",
-      label: "Send Quick Modbus FC03 Read (Slave 1, Reg 0..8)",
-      hint: "Modbus",
+      label: t.cmdQuickFc03,
+      hint: t.hintModbus,
       icon: Send,
       run: () => sendHexFrame("01 03 00 00 00 08 44 0C", protocol),
     },
     {
       id: "clear-logs",
-      label: "Clear Captured Frame Logs & Stats",
-      hint: "Monitor",
+      label: t.cmdClearLogs,
+      hint: t.hintMonitor,
       icon: Trash2,
       run: () => clearLogs(),
     },
     ...(["ABCD", "DCBA", "BADC", "CDAB"] as ByteOrder[]).map((order) => ({
       id: `endian-${order}`,
-      label: `Switch 32-bit Byte Order to ${order}`,
-      hint: "Endianness",
+      label: `${t.cmdSwitchEndianPrefix} ${order}`,
+      hint: t.hintEndian,
       icon: Activity,
       run: () => setByteOrder(order),
     })),
     {
       id: "export-ws",
-      label: "Export Workspace Configuration JSON",
-      hint: "Workspace",
+      label: t.cmdExportWs,
+      hint: t.hintWorkspace,
       icon: Download,
       run: () => {
         const blob = new Blob([JSON.stringify(exportConfig(), null, 2)], {
@@ -120,7 +123,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 onClose();
               }
             }}
-            placeholder="Type a command... (Esc to close)"
+            placeholder={t.palettePlaceholder}
             className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
           />
           <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 text-slate-400 rounded">
@@ -131,7 +134,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         <div className="max-h-72 overflow-y-auto py-1">
           {filtered.length === 0 ? (
             <div className="px-4 py-6 text-xs text-slate-500 text-center">
-              No matching commands
+              {t.noMatchingCmds}
             </div>
           ) : (
             filtered.map((item) => {

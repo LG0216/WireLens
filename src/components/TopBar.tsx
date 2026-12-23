@@ -97,7 +97,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
               : "bg-amber-500/10 text-amber-300 border-amber-500/30"
           }`}
         >
-          {nativeEngine ? "RUST ENGINE" : "BROWSER PREVIEW"}
+          {nativeEngine ? t.rustEngine : t.browserPreview}
         </span>
       </div>
 
@@ -155,7 +155,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
               className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200 w-32"
             >
               {availablePorts.length === 0 ? (
-                <option value="">No Ports</option>
+                <option value="">{t.noPorts}</option>
               ) : (
                 availablePorts.map((p) => (
                   <option key={p.name} value={p.name}>
@@ -166,7 +166,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
             </select>
             <button
               onClick={() => refreshSerialPorts()}
-              title="Refresh Serial Ports"
+              title={t.refreshPorts}
               className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -233,19 +233,19 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
       <div className="flex items-center gap-3 text-[11px] font-mono">
         <div className="hidden lg:flex items-center gap-3 bg-slate-950 border border-slate-800 rounded px-2.5 py-1">
           <span className="text-slate-400">
-            RATE:{" "}
+            {t.rateLabel}:{" "}
             <strong className="text-cyan-300">
               {stats.frames_per_sec.toFixed(0)} fps
             </strong>
           </span>
           <span className="text-slate-400">
-            TOTAL:{" "}
+            {t.totalLabel}:{" "}
             <strong className="text-slate-200">
               {stats.total_frames.toLocaleString()}
             </strong>
           </span>
           <span className="text-slate-400">
-            CRC ERR:{" "}
+            {t.crcErrLabel}:{" "}
             <strong
               className={
                 stats.crc_errors > 0 ? "text-rose-400" : "text-emerald-400"
@@ -266,21 +266,21 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           </button>
           <button
             onClick={onOpenPalette}
-            title="Command Palette (Ctrl+K)"
+            title={t.commandPaletteTitle}
             className="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-slate-600 text-[10px] font-mono text-slate-400 hover:text-slate-200 mr-1"
           >
             Ctrl+K
           </button>
           <button
             onClick={handleExport}
-            title="Export Workspace JSON"
+            title={t.exportWorkspace}
             className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-100"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => fileInputRef.current?.click()}
-            title="Import Workspace JSON"
+            title={t.importWorkspace}
             className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-100"
           >
             <Upload className="w-3.5 h-3.5" />
