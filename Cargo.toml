@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/proto-core",
+    "crates/proto-modbus",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["WireLens Contributors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+thiserror = "2"
+bytes = "1"
+serialport = "4"
