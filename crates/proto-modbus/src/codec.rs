@@ -93,6 +93,26 @@ pub fn build_rtu_write_single_register(unit_id: u8, addr: u16, value: u16) -> Ve
     frame
 }
 
+pub fn build_rtu_write_multiple_registers(
+    unit_id: u8,
+    start_addr: u16,
+    values: &[u16],
+) -> Vec<u8> {
+    let qty = values.len() as u16;
+    let byte_count = (values.len() * 2) as u8;
+    let mut frame = Vec::with_capacity(9 + values.len() * 2);
+    frame.push(unit_id);
+    frame.push(0x10);
+    frame.extend_from_slice(&start_addr.to_be_bytes());
+    frame.extend_from_slice(&qty.to_be_bytes());
+    frame.push(byte_count);
+    for &v in values {
+        frame.extend_from_slice(&v.to_be_bytes());
+    }
+    append_crc16(&mut frame);
+    frame
+}
+
 pub fn build_tcp_read_request(
     transaction_id: u16,
     unit_id: u8,
@@ -108,6 +128,23 @@ pub fn build_tcp_read_request(
     frame.push(fc);
     frame.extend_from_slice(&start_addr.to_be_bytes());
     frame.extend_from_slice(&quantity.to_be_bytes());
+    frame
+}
+
+pub fn build_tcp_write_single_register(
+    transaction_id: u16,
+    unit_id: u8,
+    addr: u16,
+    value: u16,
+) -> Vec<u8> {
+    let mut frame = Vec::with_capacity(12);
+    frame.extend_from_slice(&transaction_id.to_be_bytes());
+    frame.extend_from_slice(&0u16.to_be_bytes());
+    frame.extend_from_slice(&6u16.to_be_bytes());
+    frame.push(unit_id);
+    frame.push(0x06);
+    frame.extend_from_slice(&addr.to_be_bytes());
+    frame.extend_from_slice(&value.to_be_bytes());
     frame
 }
 
@@ -385,5 +422,13 @@ mod tests {
             .as_deref()
             .unwrap()
             .contains("Illegal Data Address"));
+    }
+
+    #[test]
+    fn rtu_write_multiple_registers_valid_crc() {
+        let frame = build_rtu_write_multiple_registers(1, 0x0002, &[100, 200]);
+        assert!(verify_crc16(&frame));
+        assert_eq!(frame[1], 0x10);
+        assert_eq!(frame[6], 4);
     }
 }

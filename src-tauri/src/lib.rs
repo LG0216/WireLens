@@ -181,10 +181,45 @@ async fn start_session(
                     let mut waveform_batch = Vec::with_capacity(4);
                     let mut latest_regs = Vec::new();
 
-                    // Drain any user-sent TX commands in mock mode as loopback echoes
+                    // Handle user-sent TX commands in mock mode as an interactive Modbus Slave responder
                     while let Ok(sent) = tx_rx.try_recv() {
                         stats.tx_frames += 1;
                         stats.tx_bytes += sent.len() as u64;
+
+                        // If valid Modbus RTU request (FC03/04/06/10), synthesize a real Slave response
+                        if sent.len() >= 8 && proto_modbus::verify_crc16(&sent) {
+                            let unit_id = sent[0];
+                            let fc = sent[1];
+                            let rsp_bytes = match fc {
+                                0x03 | 0x04 => {
+                                    let qty = u16::from_be_bytes([sent[4], sent[5]]).clamp(1, 8) as usize;
+                                    let pt = sim.next_point();
+                                    Some(build_rtu_read_response(unit_id, fc, &pt.registers[..qty]))
+                                }
+                                0x06 => Some(sent.clone()), // FC06 normal response echoes the request
+                                0x10 => {
+                                    let mut ack = sent[..6].to_vec();
+                                    proto_modbus::append_crc16(&mut ack);
+                                    Some(ack)
+                                }
+                                _ => None,
+                            };
+                            if let Some(rsp) = rsp_bytes {
+                                let decoded_rsp = decode_rtu_frame(&rsp);
+                                stats.total_frames += 1;
+                                stats.rx_frames += 1;
+                                stats.rx_bytes += rsp.len() as u64;
+                                ring.push(RawFrame {
+                                    id: frame_id_counter.fetch_add(1, Ordering::Relaxed),
+                                    timestamp_us: now_us(),
+                                    direction: Direction::Rx,
+                                    protocol,
+                                    bytes: rsp,
+                                    summary: Some(format!("[Slave RSP] {}", decoded_rsp.summary)),
+                                    crc_valid: decoded_rsp.crc_valid,
+                                });
+                            }
+                        }
                     }
 
                     for i in 0..to_generate {

@@ -48,6 +48,56 @@ export function verifyCrc16(bytes: number[]): boolean {
   return expected === actual;
 }
 
+export function buildModbusMasterRequest(params: {
+  isTcp: boolean;
+  transactionId?: number;
+  unitId: number;
+  fc: 0x03 | 0x04 | 0x06 | 0x10;
+  startAddr: number;
+  quantity: number;
+  values: number[];
+}): number[] {
+  const unit = params.unitId & 0xff;
+  const addrHi = (params.startAddr >> 8) & 0xff;
+  const addrLo = params.startAddr & 0xff;
+
+  let pdu: number[];
+  if (params.fc === 0x03 || params.fc === 0x04) {
+    const qty = Math.max(1, Math.min(125, params.quantity));
+    pdu = [params.fc, addrHi, addrLo, (qty >> 8) & 0xff, qty & 0xff];
+  } else if (params.fc === 0x06) {
+    const val = (params.values[0] ?? 0) & 0xffff;
+    pdu = [0x06, addrHi, addrLo, (val >> 8) & 0xff, val & 0xff];
+  } else {
+    const vals = params.values.length > 0 ? params.values : [0];
+    const qty = vals.length;
+    pdu = [0x10, addrHi, addrLo, (qty >> 8) & 0xff, qty & 0xff, qty * 2];
+    for (const v of vals) {
+      pdu.push((v >> 8) & 0xff, v & 0xff);
+    }
+  }
+
+  if (params.isTcp) {
+    const txId = (params.transactionId ?? 1) & 0xffff;
+    const len = 1 + pdu.length;
+    return [
+      (txId >> 8) & 0xff,
+      txId & 0xff,
+      0x00,
+      0x00,
+      (len >> 8) & 0xff,
+      len & 0xff,
+      unit,
+      ...pdu,
+    ];
+  }
+
+  const rtu = [unit, ...pdu];
+  const crc = crc16Modbus(rtu);
+  rtu.push(crc & 0xff, (crc >> 8) & 0xff);
+  return rtu;
+}
+
 export function reorder32Bit(hiReg: number, loReg: number, order: ByteOrder): Uint8Array {
   const a = (hiReg >> 8) & 0xff;
   const b = hiReg & 0xff;

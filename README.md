@@ -1,48 +1,103 @@
+<div align="center">
+
 # WireLens
 
-> A modern, cross-platform, high-performance open-source protocol debugging workbench for embedded, IoT, and industrial engineers.
+**A modern, cross-platform, high-performance open-source protocol debugging workbench for embedded, IoT, and industrial engineers.**
 
 Built with **Rust + Tauri v2 + React + TypeScript**.
 
-## Highlights (v0.1 MVP)
+[English](./README.md) | [简体中文](./README.zh-CN.md)
 
-- **Zero-Hardware Mock Mode**: Built-in high-frequency industrial telemetry generator (up to 5,000+ frames/sec) with multi-channel sensor waveforms and periodic CRC error injection — test immediately without a physical board.
-- **High-Throughput Batched Pipeline**: Rust async ingestion + fixed-capacity Ring Buffer + 30Hz batched IPC delivery so the UI stays silky smooth even under heavy traffic.
-- **Modbus RTU / TCP + Raw Serial/TCP**:
-  - Byte-level semantic frame decoder (Slave ID, Function Code, Register offsets, Exception details, CRC-16 verification).
-  - Real-time Holding Register table with one-click 32-bit byte-order switching (`ABCD`, `DCBA`, `BADC`, `CDAB`) for `Float32`, `Int32`, `UInt16`, and `Int16`.
+[![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/113210390802/WireLens?label=Download%20Windows%20Installer&color=10b981)](https://github.com/113210390802/WireLens/releases/latest)
+
+</div>
+
+---
+
+## Download (Ready-to-Use Windows Installer)
+
+No build tools required — download the latest Windows installer directly from GitHub Releases:
+
+* **Windows 10 / 11 (x64)**: Go to [**GitHub Releases (Latest)**](https://github.com/113210390802/WireLens/releases/latest) and download:
+  * `WireLens_0.1.0_x64-setup.exe` *(NSIS installer, recommended)*
+  * `WireLens_0.1.0_x64_en-US.msi` *(MSI installer)*
+
+> **Zero-Hardware Experience**: Launch WireLens and click **Connect** in **Mock Simulator** mode to experience 60fps multi-channel waveforms, Modbus RTU semantic decoding, and interactive Master/Slave polling immediately without a physical board.
+
+---
+
+## Why WireLens?
+
+| Feature | Traditional Tools (Modbus Poll / XCOM / SSCOM) | WireLens |
+| :--- | :--- | :--- |
+| **License & Cost** | Closed-source / paid licenses | **100% Free & Open Source (MIT)** |
+| **Platform** | Windows-only, legacy UI | **Cross-platform (Windows / macOS / Linux)**, modern dark IDE UI |
+| **High-Frequency Traffic** | Freezes or leaks memory under heavy load | **Rust async ingestion + Ring Buffer + 30Hz batched IPC** |
+| **Modbus Decoding** | Raw hex inspection & manual CRC calculation | **Byte-level semantic decoder + auto CRC-16 + 4 byte orders (`ABCD/DCBA/BADC/CDAB`)** |
+| **Automation & Polling** | Manual clicking | **Visual Master Request Builder + Auto-Poll Scheduler + `Ctrl+K` Command Palette** |
+| **Team Collaboration** | Hard to share settings | **Git-friendly JSON Workspace Export / Import** |
+
+---
+
+## Key Features (v0.1.0)
+
+- **Modbus RTU / TCP + Raw Serial / TCP**:
+  - Visual **Modbus Master Request Builder** (`FC03`, `FC04`, `FC06`, `FC10`) with live auto-calculated CRC-16.
+  - **Auto-Poll Scheduler** (`100ms` – `5000ms`) for continuous register polling.
+  - **Registers & Endianness Inspector**: Real-time decoding for `Float32`, `Int32`, `UInt16`, `Int16` across all 4 industrial byte orders (`ABCD`, `DCBA`, `BADC`, `CDAB`).
+  - **Byte-Level Frame Decoder**: Click any captured frame to inspect Slave ID, Function Code, Register offsets, Exception codes, and CRC-16 verification.
 - **60fps Real-Time Oscilloscope**: High-DPI HTML5 Canvas multi-channel waveform viewer with channel toggles and freeze/resume.
-- **Virtualized Frame Monitor**: Smoothly handles 50,000+ captured frames with instant Hex/ASCII toggle, CRC-error filter, search, and CSV export.
-- **Git-Friendly Workspace Config**: Export and import session settings as clean JSON files.
+- **Virtualized Frame Monitor**: Smoothly handles 50,000+ frames with Hex/ASCII toggle, CRC-error filter, live search, and CSV export.
+- **Built-in Mock Slave & Telemetry Generator**: Simulate up to 5,000 frames/sec + interactive Slave responses to Master Read/Write requests.
+- **Command Palette (`Ctrl+K`)**: Fast keyboard control for connecting, freezing waveforms, switching byte orders, and exporting workspaces.
 
-## Quick Start
+---
+
+## Build From Source
 
 ### Prerequisites
 - **Rust** (1.75+)
 - **Node.js** (20+)
 
-### Run Frontend Preview (Browser Mock Mode)
 ```bash
+# Install frontend dependencies
 npm install
-npm run dev
-```
 
-### Run Native Desktop App (Rust + Tauri v2)
-```bash
-npm install
-npm run tauri dev
-```
-
-### Run Rust Core Unit Tests
-```bash
+# Run Rust core unit tests
 cargo test -p proto-core -p proto-modbus
+
+# Run browser preview (zero-hardware Mock mode)
+npm run dev
+
+# Run native Tauri desktop app
+npm run tauri dev
+
+# Build Windows installers (.exe / .msi)
+npm run tauri build
 ```
+
+---
 
 ## Architecture
-- `crates/proto-core`: Transport abstractions (Serial, TCP, Mock), `RingBuffer`, frame models, and synthetic telemetry generator.
-- `crates/proto-modbus`: Modbus CRC-16, RTU/TCP frame builder & semantic decoder, and 4-mode industrial byte-order (`ABCD`/`DCBA`/`BADC`/`CDAB`) codecs.
-- `src-tauri`: Tauri v2 desktop runtime and 30Hz batched streaming bridge.
-- `src`: React + TypeScript + Tailwind dark-mode engineering workbench.
+
+```text
+WireLens/
+├── crates/
+│   ├── proto-core/     # Transport abstractions (Serial, TCP, Mock), RingBuffer, telemetry engine
+│   └── proto-modbus/   # CRC-16, RTU/TCP codecs, semantic decoder, 4-mode byte-order codecs
+├── src-tauri/          # Tauri v2 desktop runtime & 30Hz batched IPC streaming bridge
+├── src/                # React + TypeScript + Tailwind dark-mode engineering workbench
+└── docs/               # CI workflow template and documentation
+```
+
+## Roadmap
+
+- [x] **Phase 1**: Rust core engine, Ring Buffer, high-frequency Mock generator, 60fps Canvas oscilloscope, virtualized log monitor
+- [x] **Phase 2**: Modbus Master visual Read/Write builder, Auto-Poll scheduler, Mock Slave responder, `Ctrl+K` command palette, Windows installers
+- [ ] **Phase 3**: Embedded scripting engine (Rhai/Lua) for custom auto-reply rules & stress testing
+- [ ] **Phase 4**: Plugin architecture for **CAN / CAN-FD (DBC)**, **MQTT**, **BLE**, and custom binary frame templates
 
 ## License
-MIT
+
+[MIT](./LICENSE)

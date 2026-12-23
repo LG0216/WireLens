@@ -1,17 +1,23 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Binary,
   CheckCircle2,
+  Play,
+  Send,
   SlidersHorizontal,
+  Square,
+  Timer,
   XCircle,
 } from "lucide-react";
 import { useSessionStore } from "../store/useSessionStore";
 import {
+  buildModbusMasterRequest,
   bytesToHex,
   decodeModbusRtuLocal,
   decodeRegisterPairFloat32,
   decodeRegisterPairInt32,
 } from "../lib/modbusClient";
+import { sendHexFrame } from "../lib/runtimeBridge";
 import type { ByteOrder, RegisterDataType } from "../types/protocol";
 
 const BYTE_ORDERS: ByteOrder[] = ["ABCD", "DCBA", "BADC", "CDAB"];
@@ -23,16 +29,81 @@ const CHANNEL_LABELS = [
 ];
 
 export const InspectorPanel: React.FC = () => {
-  const [tab, setTab] = useState<"registers" | "decoder">("registers");
+  const [tab, setTab] = useState<"registers" | "master" | "decoder">(
+    "registers"
+  );
   const {
     frames,
     selectedFrameId,
     registers,
+    protocol,
     byteOrder,
     registerDataType,
     setByteOrder,
     setRegisterDataType,
   } = useSessionStore();
+
+  // Modbus Master & Auto-Poll state
+  const [unitId, setUnitId] = useState(1);
+  const [fc, setFc] = useState<0x03 | 0x04 | 0x06 | 0x10>(0x03);
+  const [startAddr, setStartAddr] = useState(0);
+  const [quantity, setQuantity] = useState(8);
+  const [writeValuesStr, setWriteValuesStr] = useState("100, 200");
+  const [pollIntervalMs, setPollIntervalMs] = useState(500);
+  const [polling, setPolling] = useState(false);
+  const txCounterRef = useRef(1);
+
+  const parsedWriteValues = useMemo(() => {
+    return writeValuesStr
+      .split(/[,\s]+/)
+      .filter(Boolean)
+      .map((s) =>
+        s.toLowerCase().startsWith("0x")
+          ? Number.parseInt(s, 16)
+          : Number.parseInt(s, 10)
+      )
+      .filter((n) => !Number.isNaN(n))
+      .map((n) => n & 0xffff);
+  }, [writeValuesStr]);
+
+  const masterPreviewBytes = useMemo(() => {
+    return buildModbusMasterRequest({
+      isTcp: protocol === "modbus_tcp",
+      transactionId: txCounterRef.current,
+      unitId,
+      fc,
+      startAddr,
+      quantity,
+      values: parsedWriteValues,
+    });
+  }, [protocol, unitId, fc, startAddr, quantity, parsedWriteValues]);
+
+  const masterPreviewHex = useMemo(
+    () => bytesToHex(masterPreviewBytes),
+    [masterPreviewBytes]
+  );
+
+  const sendMasterOnce = () => {
+    txCounterRef.current = (txCounterRef.current + 1) & 0xffff;
+    const bytes = buildModbusMasterRequest({
+      isTcp: protocol === "modbus_tcp",
+      transactionId: txCounterRef.current,
+      unitId,
+      fc,
+      startAddr,
+      quantity,
+      values: parsedWriteValues,
+    });
+    sendHexFrame(bytesToHex(bytes), protocol);
+  };
+
+  useEffect(() => {
+    if (!polling) return;
+    sendMasterOnce();
+    const timer = window.setInterval(sendMasterOnce, Math.max(50, pollIntervalMs));
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [polling, pollIntervalMs, protocol, unitId, fc, startAddr, quantity, writeValuesStr]);
 
   const selectedFrame = useMemo(() => {
     if (selectedFrameId !== null) {
@@ -52,29 +123,191 @@ export const InspectorPanel: React.FC = () => {
       <div className="h-9 px-2 bg-slate-900 border-b border-slate-800 flex items-center gap-1 text-xs shrink-0">
         <button
           onClick={() => setTab("registers")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-medium transition-colors ${
+          className={`flex items-center gap-1 px-2.5 py-1.5 rounded font-medium transition-colors ${
             tab === "registers"
               ? "bg-slate-800 text-cyan-300"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          Registers & Endianness
+          Registers
+        </button>
+        <button
+          onClick={() => setTab("master")}
+          className={`flex items-center gap-1 px-2.5 py-1.5 rounded font-medium transition-colors ${
+            tab === "master"
+              ? "bg-slate-800 text-cyan-300"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          <Timer className="w-3.5 h-3.5" />
+          Master / Poll
+          {polling && (
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          )}
         </button>
         <button
           onClick={() => setTab("decoder")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-medium transition-colors ${
+          className={`flex items-center gap-1 px-2.5 py-1.5 rounded font-medium transition-colors ${
             tab === "decoder"
               ? "bg-slate-800 text-cyan-300"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
           <Binary className="w-3.5 h-3.5" />
-          Frame Decoder
+          Decoder
         </button>
       </div>
 
-      {tab === "registers" ? (
+      {tab === "master" ? (
+        <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3 text-xs">
+          <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5">
+            <div className="text-[10px] font-mono uppercase text-slate-400">
+              Modbus Master Request Builder ({protocol === "modbus_tcp" ? "TCP" : "RTU"})
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-slate-400">Slave / Unit ID</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={247}
+                  value={unitId}
+                  onChange={(e) => setUnitId(Number(e.target.value))}
+                  className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-slate-400">Start Address</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={65535}
+                  value={startAddr}
+                  onChange={(e) => setStartAddr(Number(e.target.value))}
+                  className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] text-slate-400">Function Code</span>
+              <select
+                value={fc}
+                onChange={(e) =>
+                  setFc(Number(e.target.value) as 0x03 | 0x04 | 0x06 | 0x10)
+                }
+                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+              >
+                <option value={0x03}>0x03 — Read Holding Registers</option>
+                <option value={0x04}>0x04 — Read Input Registers</option>
+                <option value={0x06}>0x06 — Write Single Register</option>
+                <option value={0x10}>0x10 — Write Multiple Registers</option>
+              </select>
+            </label>
+
+            {fc === 0x03 || fc === 0x04 ? (
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-slate-400">Quantity (Registers)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={125}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Number(e.target.value))}
+                  className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+                />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-slate-400">
+                  {fc === 0x06
+                    ? "Register Value (dec or 0x hex)"
+                    : "Register Values (comma separated)"}
+                </span>
+                <input
+                  value={writeValuesStr}
+                  onChange={(e) => setWriteValuesStr(e.target.value)}
+                  placeholder="100, 200, 0x01F4"
+                  className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+                />
+              </label>
+            )}
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] font-mono uppercase text-slate-500">
+                Generated Frame (Auto CRC-16)
+              </span>
+              <div className="p-2 rounded bg-slate-900 border border-slate-800 font-mono text-[11px] text-cyan-300 break-all">
+                {masterPreviewHex}
+              </div>
+            </div>
+
+            <button
+              onClick={sendMasterOnce}
+              className="w-full py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium flex items-center justify-center gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Send Request Once
+            </button>
+          </div>
+
+          <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase text-slate-400">
+                Auto-Poll Scheduler
+              </span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                  polling
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-slate-800 text-slate-400"
+                }`}
+              >
+                {polling ? "RUNNING" : "IDLE"}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-400">Interval (ms)</span>
+              <select
+                value={pollIntervalMs}
+                onChange={(e) => setPollIntervalMs(Number(e.target.value))}
+                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-slate-100"
+              >
+                {[100, 250, 500, 1000, 2000, 5000].map((ms) => (
+                  <option key={ms} value={ms}>
+                    {ms} ms
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              onClick={() => setPolling((p) => !p)}
+              className={`w-full py-1.5 rounded font-medium flex items-center justify-center gap-1.5 border ${
+                polling
+                  ? "bg-rose-500/20 hover:bg-rose-500/30 border-rose-500/40 text-rose-300"
+                  : "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/40 text-emerald-300"
+              }`}
+            >
+              {polling ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  Stop Auto-Poll
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  Start Auto-Poll
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      ) : tab === "registers" ? (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
           {/* Endianness & Type Controls */}
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">

@@ -17,7 +17,11 @@ import {
 } from "../lib/runtimeBridge";
 import type { ProtocolKind, TransportKind } from "../types/protocol";
 
-export const TopBar: React.FC = () => {
+interface TopBarProps {
+  onOpenPalette: () => void;
+}
+
+export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
   const {
     connected,
     transportKind,
@@ -246,6 +250,13 @@ export const TopBar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1">
+          <button
+            onClick={onOpenPalette}
+            title="Command Palette (Ctrl+K)"
+            className="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-slate-600 text-[10px] font-mono text-slate-400 hover:text-slate-200 mr-1"
+          >
+            Ctrl+K
+          </button>
           <button
             onClick={handleExport}
             title="Export Workspace JSON"
