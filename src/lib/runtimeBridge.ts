@@ -9,6 +9,8 @@ import { isTauriRuntime, useSessionStore } from "../store/useSessionStore";
 import type {
   AutoReplyRule,
   BatchPayload,
+  DecodedCanFrame,
+  DecodedMqttPacket,
   ProtocolKind,
   RawFrame,
   SerialPortInfo,
@@ -309,4 +311,68 @@ export async function runStressBurst(
       await new Promise((r) => setTimeout(r, intervalMs));
     }
   }
+}
+
+export async function syncDbcContent(dbcText: string): Promise<number> {
+  useSessionStore.getState().setDbcText(dbcText);
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<number>("set_dbc_content", { dbcText });
+    } catch (err) {
+      useSessionStore.getState().setErrorMessage(String(err));
+    }
+  }
+  return (dbcText.match(/^BO_\s+/gm) ?? []).length;
+}
+
+export async function decodeCanHex(hex: string): Promise<DecodedCanFrame | null> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<DecodedCanFrame>("decode_can_hex", { hex });
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export async function decodeMqttHex(
+  hex: string
+): Promise<DecodedMqttPacket | null> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<DecodedMqttPacket>("decode_mqtt_hex", { hex });
+    } catch {
+      return null;
+    }
+  }
+  // Lightweight browser fallback decoder for MQTT PUBLISH
+  const bytes = parseHexInput(hex);
+  if (bytes.length < 2) return null;
+  const ptype = bytes[0] >> 4;
+  if (ptype === 3 && bytes.length > 4) {
+    const topicLen = (bytes[2] << 8) | bytes[3];
+    const topic = new TextDecoder().decode(
+      new Uint8Array(bytes.slice(4, 4 + topicLen))
+    );
+    const payload = new TextDecoder().decode(
+      new Uint8Array(bytes.slice(4 + topicLen))
+    );
+    return {
+      packet_type: "PUBLISH",
+      qos: (bytes[0] >> 1) & 0x03,
+      retain: (bytes[0] & 1) !== 0,
+      topic,
+      payload_text: payload,
+      summary: `PUB ${topic}`,
+    };
+  }
+  return {
+    packet_type: `TYPE_${ptype}`,
+    qos: 0,
+    retain: false,
+    topic: null,
+    payload_text: null,
+    summary: `MQTT (${bytes.length}B)`,
+  };
 }

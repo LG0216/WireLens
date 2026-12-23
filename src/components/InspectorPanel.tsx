@@ -19,8 +19,19 @@ import {
   decodeRegisterPairFloat32,
   decodeRegisterPairInt32,
 } from "../lib/modbusClient";
-import { sendHexFrame } from "../lib/runtimeBridge";
-import type { ByteOrder, RegisterDataType } from "../types/protocol";
+import {
+  decodeCanHex,
+  decodeMqttHex,
+  sendHexFrame,
+  syncDbcContent,
+} from "../lib/runtimeBridge";
+import { I18N } from "../lib/i18n";
+import type {
+  ByteOrder,
+  DecodedCanFrame,
+  DecodedMqttPacket,
+  RegisterDataType,
+} from "../types/protocol";
 
 const BYTE_ORDERS: ByteOrder[] = ["ABCD", "DCBA", "BADC", "CDAB"];
 const CHANNEL_LABELS = [
@@ -41,9 +52,19 @@ export const InspectorPanel: React.FC = () => {
     protocol,
     byteOrder,
     registerDataType,
+    lang,
+    dbcText,
     setByteOrder,
     setRegisterDataType,
   } = useSessionStore();
+  const t = I18N[lang];
+
+  const [canDecoded, setCanDecoded] = useState<DecodedCanFrame | null>(null);
+  const [mqttDecoded, setMqttDecoded] = useState<DecodedMqttPacket | null>(
+    null
+  );
+  const [editingDbc, setEditingDbc] = useState(false);
+  const [dbcDraft, setDbcDraft] = useState(dbcText);
 
   // Modbus Master & Auto-Poll state
   const [unitId, setUnitId] = useState(1);
@@ -116,8 +137,33 @@ export const InspectorPanel: React.FC = () => {
 
   const decoded = useMemo(() => {
     if (!selectedFrame) return null;
+    if (
+      selectedFrame.protocol === "can_bus" ||
+      selectedFrame.protocol === "mqtt"
+    ) {
+      return null;
+    }
     return decodeModbusRtuLocal(selectedFrame.bytes);
   }, [selectedFrame]);
+
+  useEffect(() => {
+    if (!selectedFrame) {
+      setCanDecoded(null);
+      setMqttDecoded(null);
+      return;
+    }
+    const hex = bytesToHex(selectedFrame.bytes);
+    if (selectedFrame.protocol === "can_bus") {
+      decodeCanHex(hex).then(setCanDecoded);
+      setMqttDecoded(null);
+    } else if (selectedFrame.protocol === "mqtt") {
+      decodeMqttHex(hex).then(setMqttDecoded);
+      setCanDecoded(null);
+    } else {
+      setCanDecoded(null);
+      setMqttDecoded(null);
+    }
+  }, [selectedFrame, dbcText]);
 
   return (
     <aside className="w-[370px] bg-slate-900/50 border-l border-slate-800 flex flex-col shrink-0">
@@ -132,7 +178,7 @@ export const InspectorPanel: React.FC = () => {
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          Registers
+          {t.registers}
         </button>
         <button
           onClick={() => setTab("master")}
@@ -143,7 +189,7 @@ export const InspectorPanel: React.FC = () => {
           }`}
         >
           <Timer className="w-3.5 h-3.5" />
-          Master / Poll
+          {t.masterPoll}
           {polling && (
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           )}
@@ -157,7 +203,7 @@ export const InspectorPanel: React.FC = () => {
           }`}
         >
           <Zap className="w-3.5 h-3.5" />
-          Auto
+          {t.autoTab}
         </button>
         <button
           onClick={() => setTab("decoder")}
@@ -168,7 +214,7 @@ export const InspectorPanel: React.FC = () => {
           }`}
         >
           <Binary className="w-3.5 h-3.5" />
-          Decoder
+          {t.decoderTab}
         </button>
       </div>
 
@@ -431,7 +477,104 @@ export const InspectorPanel: React.FC = () => {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-          {!selectedFrame || !decoded ? (
+          {selectedFrame?.protocol === "can_bus" ? (
+            <>
+              <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-100">
+                    CAN {canDecoded?.arb_id_hex ?? ""} ·{" "}
+                    {canDecoded?.message_name ?? "Unknown ID"}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setDbcDraft(dbcText);
+                      setEditingDbc((v) => !v);
+                    }}
+                    className="text-[10px] font-mono text-cyan-400 hover:underline"
+                  >
+                    {editingDbc ? "Cancel" : t.dbcEditor}
+                  </button>
+                </div>
+                <div className="p-2 rounded bg-slate-900 font-mono text-[11px] text-slate-300 break-all">
+                  {bytesToHex(selectedFrame.bytes)}
+                </div>
+              </div>
+
+              {editingDbc ? (
+                <div className="flex flex-col gap-1.5">
+                  <textarea
+                    rows={10}
+                    value={dbcDraft}
+                    onChange={(e) => setDbcDraft(e.target.value)}
+                    className="bg-slate-950 border border-slate-700 rounded p-2 font-mono text-[10px] text-slate-200 focus:outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    onClick={async () => {
+                      await syncDbcContent(dbcDraft);
+                      setEditingDbc(false);
+                    }}
+                    className="py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-medium text-xs"
+                  >
+                    {t.applyDbc}
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
+                  <div className="px-2.5 py-1.5 bg-slate-900/80 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
+                    DBC Physical Signals
+                  </div>
+                  <div className="divide-y divide-slate-800/70">
+                    {(canDecoded?.signals ?? []).map((sig) => (
+                      <div
+                        key={sig.name}
+                        className="px-2.5 py-2 flex items-center justify-between text-xs"
+                      >
+                        <div className="flex flex-col">
+                          <span className="text-slate-200 font-medium">
+                            {sig.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-500">
+                            raw: {sig.raw_value}
+                          </span>
+                        </div>
+                        <span className="font-mono text-sm text-cyan-300 font-semibold">
+                          {sig.physical_value.toFixed(2)} {sig.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : selectedFrame?.protocol === "mqtt" ? (
+            <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-cyan-300 font-mono">
+                  MQTT {mqttDecoded?.packet_type ?? "PACKET"}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  QoS {mqttDecoded?.qos ?? 0} ·{" "}
+                  {mqttDecoded?.retain ? "RETAIN" : "NO-RETAIN"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-mono uppercase text-slate-500">
+                  {t.mqttTopic}
+                </span>
+                <div className="p-2 rounded bg-slate-900 font-mono text-xs text-amber-300 break-all">
+                  {mqttDecoded?.topic ?? "-"}
+                </div>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-mono uppercase text-slate-500">
+                  {t.mqttPayload}
+                </span>
+                <pre className="p-2 rounded bg-slate-900 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap break-all">
+                  {mqttDecoded?.payload_text ?? "-"}
+                </pre>
+              </div>
+            </div>
+          ) : !selectedFrame || !decoded ? (
             <div className="text-xs text-slate-500 text-center py-10">
               Select any frame in the log to inspect byte-level semantic fields.
             </div>

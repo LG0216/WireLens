@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { DEFAULT_DBC_TEXT } from "../lib/i18n";
 import type {
   AutoReplyRule,
   BatchPayload,
@@ -10,6 +11,7 @@ import type {
   SerialPortInfo,
   StreamStats,
   TransportKind,
+  UiLang,
   WaveformSample,
   WorkspaceConfig,
 } from "../types/protocol";
@@ -42,6 +44,8 @@ interface SessionState {
   registerDataType: RegisterDataType;
   automationRules: AutoReplyRule[];
   customSchema: CustomFrameSchema;
+  lang: UiLang;
+  dbcText: string;
   errorMessage: string | null;
 
   setTransportKind: (kind: TransportKind) => void;
@@ -58,6 +62,8 @@ interface SessionState {
   setRegisterDataType: (dt: RegisterDataType) => void;
   setAutomationRules: (rules: AutoReplyRule[]) => void;
   setCustomSchema: (schema: CustomFrameSchema) => void;
+  setLang: (lang: UiLang) => void;
+  setDbcText: (dbcText: string) => void;
   toggleWaveformPaused: () => void;
   setErrorMessage: (msg: string | null) => void;
 
@@ -132,6 +138,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       { name: "Bus Voltage", offset: 15, length: 4, field_type: "f32_be", scale: 1, unit: "V" },
     ],
   },
+  lang: "zh",
+  dbcText: DEFAULT_DBC_TEXT,
   errorMessage: null,
 
   setTransportKind: (transportKind) => set({ transportKind }),
@@ -152,6 +160,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setRegisterDataType: (registerDataType) => set({ registerDataType }),
   setAutomationRules: (automationRules) => set({ automationRules }),
   setCustomSchema: (customSchema) => set({ customSchema }),
+  setLang: (lang) => set({ lang }),
+  setDbcText: (dbcText) => set({ dbcText }),
   toggleWaveformPaused: () => set((s) => ({ waveformPaused: !s.waveformPaused })),
   setErrorMessage: (errorMessage) => set({ errorMessage }),
 

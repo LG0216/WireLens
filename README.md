@@ -20,8 +20,8 @@ Built with **Rust + Tauri v2 + React + TypeScript**.
 No build tools required — download the latest Windows installer directly from GitHub Releases:
 
 * **Windows 10 / 11 (x64)**: Go to [**GitHub Releases (Latest)**](https://github.com/LG0216/WireLens/releases/latest) and download:
-  * `WireLens_0.2.0_x64-setup.exe` *(NSIS installer, recommended)*
-  * `WireLens_0.2.0_x64_en-US.msi` *(MSI installer)*
+  * `WireLens_0.3.0_x64-setup.exe` *(NSIS installer, recommended)*
+  * `WireLens_0.3.0_x64_en-US.msi` *(MSI installer)*
 
 > **Zero-Hardware Experience**: Launch WireLens and click **Connect** in **Mock Simulator** mode to experience 60fps multi-channel waveforms, Modbus RTU semantic decoding, and interactive Master/Slave polling immediately without a physical board.
 
@@ -40,8 +40,12 @@ No build tools required — download the latest Windows installer directly from 
 
 ---
 
-## Key Features (v0.2.0)
+## Key Features (v0.3.0)
 
+- **Multi-Protocol Support (`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `Raw Serial/TCP`)**:
+  - **CAN / CAN-FD & DBC Signal Decoder (`proto-can`)**: Built-in `.dbc` parser (`BO_`/`SG_`, Intel & Motorola byte orders, scale/offset) with live automotive BMS & Motor telemetry simulation and editable DBC definitions.
+  - **MQTT v3.1.1 Packet Inspector (`proto-mqtt`)**: Pure-Rust wire packet decoder for `CONNECT`, `PUBLISH`, `SUBSCRIBE`, `PING`, showing Topic, QoS, Retain, and JSON/UTF-8 payload.
+  - **Bilingual UI (`中文` / `EN`)**: One-click language switcher directly in the top bar.
 - **Automation Rules & Stress Burst Engine (`proto-script`)**:
   - **Auto-Reply Trigger Rules**: Match incoming frames by Hex prefix, substring, or any Rx frame and automatically send reply payloads (with optional auto CRC-16).
   - **Stress Burst Tester**: Blast up to 2,000 frames at configurable intervals (`0ms`–`1000ms`) to stress-test devices or Mock Slaves.
@@ -90,7 +94,9 @@ WireLens/
 ├── crates/
 │   ├── proto-core/     # Transport abstractions (Serial, TCP, Mock), RingBuffer, telemetry engine
 │   ├── proto-modbus/   # CRC-16, RTU/TCP codecs, semantic decoder, 4-mode byte-order codecs
-│   └── proto-script/   # Auto-reply rule engine & custom binary frame schema decoder
+│   ├── proto-script/   # Auto-reply rule engine & custom binary frame schema decoder
+│   ├── proto-can/      # CAN / CAN-FD frame codec & standard DBC signal decoder
+│   └── proto-mqtt/     # Pure-Rust MQTT v3.1.1 wire packet codec & inspector
 ├── src-tauri/          # Tauri v2 desktop runtime & 30Hz batched IPC streaming bridge
 ├── src/                # React + TypeScript + Tailwind dark-mode engineering workbench
 └── docs/               # CI workflow template and documentation
@@ -101,7 +107,7 @@ WireLens/
 - [x] **Phase 1**: Rust core engine, Ring Buffer, high-frequency Mock generator, 60fps Canvas oscilloscope, virtualized log monitor
 - [x] **Phase 2**: Modbus Master visual Read/Write builder, Auto-Poll scheduler, Mock Slave responder, `Ctrl+K` command palette, Windows installers
 - [x] **Phase 3**: Auto-reply trigger rule engine, stress burst sender, and custom binary frame schema decoder (`v0.2.0`)
-- [ ] **Phase 4**: Plugin architecture for **CAN / CAN-FD (DBC)**, **MQTT**, and **BLE**
+- [x] **Phase 4**: **CAN / CAN-FD (DBC)** signal decoder, **MQTT v3.1.1** wire packet inspector, and bilingual **EN / 中文** UI (`v0.3.0`)
 
 ## License
 

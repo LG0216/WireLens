@@ -1,5 +1,11 @@
 export type Direction = "tx" | "rx";
-export type ProtocolKind = "modbus_rtu" | "modbus_tcp" | "raw";
+export type ProtocolKind =
+  | "modbus_rtu"
+  | "modbus_tcp"
+  | "can_bus"
+  | "mqtt"
+  | "raw";
+export type UiLang = "zh" | "en";
 export type ByteOrder = "ABCD" | "DCBA" | "BADC" | "CDAB";
 export type RegisterDataType = "float32" | "uint16" | "int16" | "int32";
 
@@ -115,6 +121,31 @@ export interface DecodedCustomField {
   formatted_value: string;
   numeric_value: number | null;
   out_of_bounds: boolean;
+}
+
+export interface DecodedCanSignal {
+  name: string;
+  raw_value: number;
+  physical_value: number;
+  unit: string;
+}
+
+export interface DecodedCanFrame {
+  arb_id: number;
+  arb_id_hex: string;
+  message_name: string | null;
+  dlc: number;
+  summary: string;
+  signals: DecodedCanSignal[];
+}
+
+export interface DecodedMqttPacket {
+  packet_type: string;
+  qos: number;
+  retain: boolean;
+  topic: string | null;
+  payload_text: string | null;
+  summary: string;
 }
 
 export interface WorkspaceConfig {

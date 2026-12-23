@@ -9,6 +9,7 @@ import {
   Upload,
 } from "lucide-react";
 import { isTauriRuntime, useSessionStore } from "../store/useSessionStore";
+import { I18N } from "../lib/i18n";
 import {
   refreshSerialPorts,
   startSession,
@@ -33,15 +34,18 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
     tcpPort,
     availablePorts,
     stats,
+    lang,
     setTransportKind,
     setProtocol,
     setSerialPort,
     setBaudRate,
     setTcpHost,
     setTcpPort,
+    setLang,
     exportConfig,
     importConfig,
   } = useSessionStore();
+  const t = I18N[lang];
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nativeEngine = isTauriRuntime();
@@ -84,7 +88,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           <span className="font-semibold text-sm tracking-tight text-slate-100">
             WireLens
           </span>
-          <span className="text-[10px] text-slate-400 font-mono">v0.2.0</span>
+          <span className="text-[10px] text-slate-400 font-mono">v0.3.0</span>
         </div>
         <span
           className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono border ${
@@ -105,9 +109,9 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           onChange={(e) => setTransportKind(e.target.value as TransportKind)}
           className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-cyan-500 disabled:opacity-50"
         >
-          <option value="mock">Mock Simulator (No HW)</option>
-          <option value="serial">Serial Port (UART/RS485)</option>
-          <option value="tcp">TCP Client</option>
+          <option value="mock">{t.mockMode}</option>
+          <option value="serial">{t.serialMode}</option>
+          <option value="tcp">{t.tcpMode}</option>
         </select>
 
         <select
@@ -118,6 +122,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
         >
           <option value="modbus_rtu">Modbus RTU</option>
           <option value="modbus_tcp">Modbus TCP</option>
+          <option value="can_bus">CAN / CAN-FD (DBC)</option>
+          <option value="mqtt">MQTT v3.1.1</option>
           <option value="raw">Raw Hex / ASCII</option>
         </select>
 
@@ -211,12 +217,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           {connected ? (
             <>
               <Square className="w-3.5 h-3.5 fill-current" />
-              Stop
+              {t.stop}
             </>
           ) : (
             <>
               <Play className="w-3.5 h-3.5 fill-current" />
-              Connect
+              {t.connect}
             </>
           )}
         </button>
@@ -250,6 +256,13 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
         </div>
 
         <div className="flex items-center gap-1">
+          <button
+            onClick={() => setLang(lang === "zh" ? "en" : "zh")}
+            title="Switch Language / 切换中英文"
+            className="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-cyan-500/50 text-[10px] font-mono text-cyan-300"
+          >
+            {lang === "zh" ? "EN" : "中文"}
+          </button>
           <button
             onClick={onOpenPalette}
             title="Command Palette (Ctrl+K)"

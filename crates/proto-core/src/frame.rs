@@ -12,6 +12,8 @@ pub enum Direction {
 pub enum ProtocolKind {
     ModbusRtu,
     ModbusTcp,
+    CanBus,
+    Mqtt,
     Raw,
 }
 

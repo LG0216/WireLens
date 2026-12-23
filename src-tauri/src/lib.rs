@@ -3,6 +3,10 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use proto_can::{
+    build_can_wire_frame, decode_can_with_dbc, default_automotive_dbc, parse_can_wire_frame,
+    parse_dbc, DbcDatabase, DecodedCanFrame,
+};
 use proto_core::mock::MockSignalState;
 use proto_core::{
     list_available_ports, Direction, ProtocolKind, RawFrame, RingBuffer, SerialPortInfo,
@@ -11,6 +15,7 @@ use proto_core::{
 use proto_modbus::{
     build_rtu_read_response, decode_rtu_frame, decode_tcp_frame, DecodedModbusFrame,
 };
+use proto_mqtt::{build_mqtt_publish, decode_mqtt_packet, DecodedMqttPacket};
 use proto_script::{
     decode_custom_frame, evaluate_rules, AutoReplyRule, CustomFrameResult, CustomFrameSchema,
 };
@@ -34,6 +39,7 @@ pub struct AppState {
     pub next_frame_id: Arc<AtomicU64>,
     pub tx_sender: Arc<Mutex<Option<mpsc::UnboundedSender<Vec<u8>>>>>,
     pub rules: Arc<Mutex<Vec<AutoReplyRule>>>,
+    pub dbc_db: Arc<Mutex<DbcDatabase>>,
 }
 
 impl Default for AppState {
@@ -44,6 +50,7 @@ impl Default for AppState {
             next_frame_id: Arc::new(AtomicU64::new(1)),
             tx_sender: Arc::new(Mutex::new(None)),
             rules: Arc::new(Mutex::new(Vec::new())),
+            dbc_db: Arc::new(Mutex::new(parse_dbc(default_automotive_dbc()))),
         }
     }
 }
@@ -108,6 +115,33 @@ fn decode_custom_frame_hex(
 }
 
 #[tauri::command]
+fn set_dbc_content(state: State<'_, AppState>, dbc_text: String) -> Result<usize, String> {
+    let db = parse_dbc(&dbc_text);
+    let count = db.messages.len();
+    if let Ok(mut guard) = state.dbc_db.lock() {
+        *guard = db;
+    }
+    Ok(count)
+}
+
+#[tauri::command]
+fn decode_can_hex(state: State<'_, AppState>, hex: String) -> Result<DecodedCanFrame, String> {
+    let bytes = parse_hex_string(&hex)?;
+    let frame = parse_can_wire_frame(&bytes).ok_or_else(|| "Invalid CAN wire frame".to_string())?;
+    let db = state
+        .dbc_db
+        .lock()
+        .map_err(|_| "Failed to lock DBC database".to_string())?;
+    Ok(decode_can_with_dbc(&frame, &db))
+}
+
+#[tauri::command]
+fn decode_mqtt_hex(hex: String) -> Result<DecodedMqttPacket, String> {
+    let bytes = parse_hex_string(&hex)?;
+    Ok(decode_mqtt_packet(&bytes))
+}
+
+#[tauri::command]
 async fn run_stress_burst(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -122,16 +156,21 @@ async fn run_stress_burst(
     let id_counter = state.next_frame_id.clone();
 
     tokio::spawn(async move {
-        let decoded = match protocol {
-            ProtocolKind::ModbusRtu => Some(decode_rtu_frame(&bytes)),
-            ProtocolKind::ModbusTcp => Some(decode_tcp_frame(&bytes)),
-            ProtocolKind::Raw => None,
+        let (summary, crc_valid) = match protocol {
+            ProtocolKind::ModbusRtu => {
+                let d = decode_rtu_frame(&bytes);
+                (Some(format!("[Burst] {}", d.summary)), d.crc_valid)
+            }
+            ProtocolKind::ModbusTcp => {
+                let d = decode_tcp_frame(&bytes);
+                (Some(format!("[Burst] {}", d.summary)), d.crc_valid)
+            }
+            ProtocolKind::Mqtt => (
+                Some(format!("[Burst] {}", decode_mqtt_packet(&bytes).summary)),
+                None,
+            ),
+            _ => (Some(format!("[Burst TX] {}B", bytes.len())), None),
         };
-        let summary = decoded
-            .as_ref()
-            .map(|d| format!("[Burst] {}", d.summary))
-            .or_else(|| Some(format!("[Burst TX] {}B", bytes.len())));
-        let crc_valid = decoded.as_ref().and_then(|d| d.crc_valid);
 
         for _ in 0..clamped_count {
             if let Some(tx) = &tx_opt {
@@ -186,10 +225,27 @@ fn send_raw_hex(
         }
     }
 
-    let decoded = match protocol {
-        ProtocolKind::ModbusRtu => Some(decode_rtu_frame(&bytes)),
-        ProtocolKind::ModbusTcp => Some(decode_tcp_frame(&bytes)),
-        ProtocolKind::Raw => None,
+    let (summary, crc_valid) = match protocol {
+        ProtocolKind::ModbusRtu => {
+            let d = decode_rtu_frame(&bytes);
+            (Some(d.summary), d.crc_valid)
+        }
+        ProtocolKind::ModbusTcp => {
+            let d = decode_tcp_frame(&bytes);
+            (Some(d.summary), d.crc_valid)
+        }
+        ProtocolKind::CanBus => {
+            let summary = parse_can_wire_frame(&bytes).and_then(|cf| {
+                state
+                    .dbc_db
+                    .lock()
+                    .ok()
+                    .map(|db| decode_can_with_dbc(&cf, &db).summary)
+            });
+            (summary, None)
+        }
+        ProtocolKind::Mqtt => (Some(decode_mqtt_packet(&bytes).summary), None),
+        ProtocolKind::Raw => (None, None),
     };
 
     let frame = RawFrame {
@@ -197,8 +253,8 @@ fn send_raw_hex(
         timestamp_us: now_us(),
         direction: Direction::Tx,
         protocol,
-        summary: decoded.as_ref().map(|d| d.summary.clone()),
-        crc_valid: decoded.as_ref().and_then(|d| d.crc_valid),
+        summary,
+        crc_valid,
         bytes,
     };
 
@@ -225,6 +281,7 @@ async fn start_session(
     let (tx_out, mut tx_rx) = mpsc::unbounded_channel::<Vec<u8>>();
     let tx_out_for_rules = tx_out.clone();
     let rules_arc = state.rules.clone();
+    let dbc_arc = state.dbc_db.clone();
     if let Ok(mut guard) = state.tx_sender.lock() {
         *guard = Some(tx_out);
     }
@@ -300,17 +357,65 @@ async fn start_session(
 
                     for i in 0..to_generate {
                         let pt = sim.next_point();
-                        let mut bytes = build_rtu_read_response(sim.slave_id, 0x03, &pt.registers);
-                        if pt.inject_crc_error {
-                            if let Some(last) = bytes.last_mut() {
-                                *last ^= 0xFF;
+                        let (bytes, summary, crc_valid) = match protocol {
+                            ProtocolKind::CanBus => {
+                                let mut payload = [0u8; 8];
+                                if sim.tick % 2 == 0 {
+                                    // 0x100 BMS_Status: Voltage(0.1V), Current(0.1A), SOC(0.5%), Temp(C)
+                                    let v = ((360.0 + pt.channels[3]) * 10.0) as u16;
+                                    let c = ((pt.channels[1] - 100.0) * 10.0) as i16;
+                                    payload[0..2].copy_from_slice(&v.to_le_bytes());
+                                    payload[2..4].copy_from_slice(&c.to_le_bytes());
+                                    payload[4] = 168; // 84.0% SOC
+                                    payload[5] = pt.channels[0] as i8 as u8;
+                                    let wire = build_can_wire_frame(0x100, false, false, &payload);
+                                    let summary = parse_can_wire_frame(&wire).and_then(|cf| {
+                                        dbc_arc.lock().ok().map(|db| decode_can_with_dbc(&cf, &db).summary)
+                                    });
+                                    (wire, summary, None)
+                                } else {
+                                    // 0x200 Motor_Telemetry: RPM, Torque(0.1Nm), InverterTemp
+                                    let rpm = pt.channels[2].max(0.0) as u16;
+                                    let torque = ((pt.channels[0] - 20.0) * 40.0) as i16;
+                                    payload[0..2].copy_from_slice(&rpm.to_le_bytes());
+                                    payload[2..4].copy_from_slice(&torque.to_le_bytes());
+                                    payload[4] = (pt.channels[0] + 12.0) as i8 as u8;
+                                    let wire = build_can_wire_frame(0x200, false, false, &payload);
+                                    let summary = parse_can_wire_frame(&wire).and_then(|cf| {
+                                        dbc_arc.lock().ok().map(|db| decode_can_with_dbc(&cf, &db).summary)
+                                    });
+                                    (wire, summary, None)
+                                }
                             }
-                        }
-
-                        let decoded = decode_rtu_frame(&bytes);
-                        if decoded.crc_valid == Some(false) {
-                            stats.crc_errors += 1;
-                        }
+                            ProtocolKind::Mqtt => {
+                                let json = format!(
+                                    r#"{{"temp":{:.1},"kpa":{:.1},"rpm":{:.0},"v":{:.2}}}"#,
+                                    pt.channels[0], pt.channels[1], pt.channels[2], pt.channels[3]
+                                );
+                                let wire = build_mqtt_publish(
+                                    "factory/line1/telemetry",
+                                    json.as_bytes(),
+                                    0,
+                                    false,
+                                );
+                                let decoded = decode_mqtt_packet(&wire);
+                                (wire, Some(decoded.summary), None)
+                            }
+                            _ => {
+                                let mut b =
+                                    build_rtu_read_response(sim.slave_id, 0x03, &pt.registers);
+                                if pt.inject_crc_error {
+                                    if let Some(last) = b.last_mut() {
+                                        *last ^= 0xFF;
+                                    }
+                                }
+                                let decoded = decode_rtu_frame(&b);
+                                if decoded.crc_valid == Some(false) {
+                                    stats.crc_errors += 1;
+                                }
+                                (b, Some(decoded.summary), decoded.crc_valid)
+                            }
+                        };
 
                         stats.total_frames += 1;
                         stats.rx_frames += 1;
@@ -323,8 +428,8 @@ async fn start_session(
                             direction: Direction::Rx,
                             protocol,
                             bytes: bytes.clone(),
-                            summary: Some(decoded.summary),
-                            crc_valid: decoded.crc_valid,
+                            summary,
+                            crc_valid,
                         };
                         ring.push(frame);
 
@@ -516,6 +621,9 @@ pub fn run() {
             set_automation_rules,
             decode_custom_frame_hex,
             run_stress_burst,
+            set_dbc_content,
+            decode_can_hex,
+            decode_mqtt_hex,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WireLens");

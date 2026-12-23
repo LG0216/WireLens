@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pause, Play, Waves } from "lucide-react";
 import { useSessionStore } from "../store/useSessionStore";
+import { I18N } from "../lib/i18n";
 
 const CHANNELS = [
   { name: "Temp", unit: "°C", color: "#22d3ee", min: 20, max: 65 },
@@ -13,6 +14,8 @@ export const WaveformPanel: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const waveformPaused = useSessionStore((s) => s.waveformPaused);
   const toggleWaveformPaused = useSessionStore((s) => s.toggleWaveformPaused);
+  const lang = useSessionStore((s) => s.lang);
+  const t = I18N[lang];
   const [visible, setVisible] = useState<boolean[]>([true, true, true, true]);
   const [latestVals, setLatestVals] = useState<number[]>([0, 0, 0, 0]);
 
@@ -117,7 +120,7 @@ export const WaveformPanel: React.FC = () => {
         <div className="flex items-center gap-2">
           <Waves className="w-3.5 h-3.5 text-cyan-400" />
           <span className="font-medium text-slate-200">
-            Real-Time Oscilloscope
+            {t.oscilloscope}
           </span>
           <div className="flex items-center gap-1.5 ml-3">
             {CHANNELS.map((ch, idx) => (
@@ -150,11 +153,11 @@ export const WaveformPanel: React.FC = () => {
         >
           {waveformPaused ? (
             <>
-              <Play className="w-3 h-3" /> Resume
+              <Play className="w-3 h-3" /> {t.resume}
             </>
           ) : (
             <>
-              <Pause className="w-3 h-3" /> Freeze
+              <Pause className="w-3 h-3" /> {t.freeze}
             </>
           )}
         </button>

@@ -20,8 +20,8 @@
 无需配置开发环境，直接前往 GitHub Releases 下载最新安装包即可使用：
 
 * **Windows 10 / 11 (64 位)**：打开 [**GitHub Releases 最新版本**](https://github.com/LG0216/WireLens/releases/latest)，下载以下任意一种安装包：
-  * `WireLens_0.2.0_x64-setup.exe` *（NSIS 安装包，推荐）*
-  * `WireLens_0.2.0_x64_en-US.msi` *（MSI 安装包）*
+  * `WireLens_0.3.0_x64-setup.exe` *（NSIS 安装包，推荐）*
+  * `WireLens_0.3.0_x64_en-US.msi` *（MSI 安装包）*
 
 > **零硬件 10 秒体验**：安装打开后，保持默认的 **Mock Simulator** 模式，直接点击 **Connect**，无需外接开发板即可体验 60fps 多通道实时波形、Modbus RTU 逐字节语义解析与主从站交互轮询。
 
@@ -40,8 +40,12 @@
 
 ---
 
-## 核心功能（v0.2.0）
+## 核心功能（v0.3.0）
 
+- **多协议工程工作台（`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `Raw 串口/TCP`）**：
+  - **CAN / CAN-FD 与标准 DBC 信号解析（`proto-can`）**：内置标准 `.dbc` 解析器（支持 `BO_`/`SG_`、Intel/Motorola 字节序、比例系数与偏移量），支持在线编辑 `.dbc` 模板，内置电动车 BMS / 电机模拟数据流。
+  - **MQTT v3.1.1 抓包与载荷检视（`proto-mqtt`）**：纯 Rust 轻量 MQTT 报文编解码，实时展示 Packet Type、QoS、Retain、Topic 与 JSON/UTF-8 载荷。
+  - **中 / 英文界面一键切换**：顶部工具栏支持随时切换简体中文与英文界面。
 - **自动化触发规则、压测与自定义解码引擎（`proto-script`）**：
   - **自动应答规则引擎**：支持按 Hex 前缀、包含子串或任意接收帧触发，自动发送应答报文（支持自动追加 CRC-16）。
   - **突发压测发送器（Stress Burst）**：支持按指定间隔（`0ms`~`1000ms`）连续发送最多 2,000 帧，用于设备抗压测试。
@@ -90,7 +94,9 @@ WireLens/
 ├── crates/
 │   ├── proto-core/     # 传输层抽象（Serial/TCP/Mock）、环形缓冲区、遥测模拟器
 │   ├── proto-modbus/   # CRC-16、RTU/TCP 编解码、语义解析器、4 种工业字节序编解码
-│   └── proto-script/   # 自动应答触发规则引擎与自定义二进制帧模板解码器
+│   ├── proto-script/   # 自动应答触发规则引擎与自定义二进制帧模板解码器
+│   ├── proto-can/      # CAN / CAN-FD 帧编解码与标准 DBC 信号解析器
+│   └── proto-mqtt/     # 纯 Rust MQTT v3.1.1 协议编解码与载荷检视器
 ├── src-tauri/          # Tauri v2 桌面运行时与 30Hz 批处理 IPC 管道
 ├── src/                # React + TypeScript + Tailwind 暗色工程工作台
 └── docs/               # CI 工作流模板与文档
@@ -101,7 +107,7 @@ WireLens/
 - [x] **Phase 1**：Rust 核心引擎、环形缓冲区、高频 Mock 模拟器、60fps Canvas 波形图、虚拟滚动报文流
 - [x] **Phase 2**：Modbus 主站可视化读写构造器、定时轮询器、Mock 从站响应闭环、`Ctrl+K` 命令面板、Windows 安装包
 - [x] **Phase 3**：自动应答触发规则引擎、突发压测发送器与自定义二进制协议模板解码器（`v0.2.0`）
-- [ ] **Phase 4**：多协议插件化，逐步扩展 **CAN / CAN-FD (DBC 解析)**、**MQTT** 与 **BLE**
+- [x] **Phase 4**：**CAN / CAN-FD (DBC)** 信号解析、**MQTT v3.1.1** 抓包检视器与 **中 / 英文界面切换**（`v0.3.0`）
 
 ## 开源协议
 
