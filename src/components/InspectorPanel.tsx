@@ -8,7 +8,9 @@ import {
   Square,
   Timer,
   XCircle,
+  Zap,
 } from "lucide-react";
+import { AutomationPanel } from "./AutomationPanel";
 import { useSessionStore } from "../store/useSessionStore";
 import {
   buildModbusMasterRequest,
@@ -29,7 +31,7 @@ const CHANNEL_LABELS = [
 ];
 
 export const InspectorPanel: React.FC = () => {
-  const [tab, setTab] = useState<"registers" | "master" | "decoder">(
+  const [tab, setTab] = useState<"registers" | "master" | "auto" | "decoder">(
     "registers"
   );
   const {
@@ -147,8 +149,19 @@ export const InspectorPanel: React.FC = () => {
           )}
         </button>
         <button
+          onClick={() => setTab("auto")}
+          className={`flex items-center gap-1 px-2 py-1.5 rounded font-medium transition-colors ${
+            tab === "auto"
+              ? "bg-slate-800 text-cyan-300"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          <Zap className="w-3.5 h-3.5" />
+          Auto
+        </button>
+        <button
           onClick={() => setTab("decoder")}
-          className={`flex items-center gap-1 px-2.5 py-1.5 rounded font-medium transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1.5 rounded font-medium transition-colors ${
             tab === "decoder"
               ? "bg-slate-800 text-cyan-300"
               : "text-slate-400 hover:text-slate-200"
@@ -159,7 +172,9 @@ export const InspectorPanel: React.FC = () => {
         </button>
       </div>
 
-      {tab === "master" ? (
+      {tab === "auto" ? (
+        <AutomationPanel />
+      ) : tab === "master" ? (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3 text-xs">
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2.5">
             <div className="text-[10px] font-mono uppercase text-slate-400">

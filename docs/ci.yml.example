@@ -14,8 +14,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux serial dependencies
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
-      - name: Test proto-core and proto-modbus
-        run: cargo test -p proto-core -p proto-modbus
+      - name: Test proto-core, proto-modbus, and proto-script
+        run: cargo test -p proto-core -p proto-modbus -p proto-script
 
   frontend-build:
     name: Frontend Typecheck & Build

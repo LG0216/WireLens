@@ -66,6 +66,57 @@ export interface SerialPortInfo {
 
 export type TransportKind = "mock" | "serial" | "tcp";
 
+export type MatchMode = "hex_prefix" | "hex_contains" | "any_rx";
+
+export interface AutoReplyRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  match_mode: MatchMode;
+  match_hex: string;
+  reply_hex: string;
+  append_crc16: boolean;
+  hit_count: number;
+}
+
+export type CustomFieldType =
+  | "u8"
+  | "i8"
+  | "u16_be"
+  | "u16_le"
+  | "i16_be"
+  | "i16_le"
+  | "u32_be"
+  | "u32_le"
+  | "f32_be"
+  | "f32_le"
+  | "hex"
+  | "ascii";
+
+export interface CustomFieldDef {
+  name: string;
+  offset: number;
+  length: number;
+  field_type: CustomFieldType;
+  scale: number;
+  unit: string;
+}
+
+export interface CustomFrameSchema {
+  name: string;
+  fields: CustomFieldDef[];
+}
+
+export interface DecodedCustomField {
+  name: string;
+  offset: number;
+  length: number;
+  raw_hex: string;
+  formatted_value: string;
+  numeric_value: number | null;
+  out_of_bounds: boolean;
+}
+
 export interface WorkspaceConfig {
   version: string;
   transportKind: TransportKind;
@@ -77,4 +128,6 @@ export interface WorkspaceConfig {
   tcpPort: number;
   byteOrder: ByteOrder;
   registerDataType: RegisterDataType;
+  automationRules?: AutoReplyRule[];
+  customSchema?: CustomFrameSchema;
 }

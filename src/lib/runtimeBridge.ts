@@ -7,6 +7,7 @@ import {
 } from "./modbusClient";
 import { isTauriRuntime, useSessionStore } from "../store/useSessionStore";
 import type {
+  AutoReplyRule,
   BatchPayload,
   ProtocolKind,
   RawFrame,
@@ -261,5 +262,51 @@ export async function sendHexFrame(
     });
   } catch (err) {
     state.setErrorMessage(String(err));
+  }
+}
+
+export async function syncAutomationRules(
+  rules: AutoReplyRule[]
+): Promise<void> {
+  useSessionStore.getState().setAutomationRules(rules);
+  if (isTauriRuntime()) {
+    try {
+      await invoke("set_automation_rules", { rules });
+    } catch (err) {
+      useSessionStore.getState().setErrorMessage(String(err));
+    }
+  }
+}
+
+export async function runStressBurst(
+  hex: string,
+  count: number,
+  intervalMs: number,
+  protocol: ProtocolKind
+): Promise<void> {
+  const state = useSessionStore.getState();
+  state.setErrorMessage(null);
+
+  if (isTauriRuntime()) {
+    try {
+      await invoke("run_stress_burst", {
+        hex,
+        count,
+        intervalMs,
+        protocol,
+      });
+    } catch (err) {
+      state.setErrorMessage(String(err));
+    }
+    return;
+  }
+
+  // Browser fallback burst
+  const clamped = Math.max(1, Math.min(500, count));
+  for (let i = 0; i < clamped; i++) {
+    await sendHexFrame(hex, protocol);
+    if (intervalMs > 0) {
+      await new Promise((r) => setTimeout(r, intervalMs));
+    }
   }
 }

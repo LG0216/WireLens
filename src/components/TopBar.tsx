@@ -84,7 +84,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           <span className="font-semibold text-sm tracking-tight text-slate-100">
             WireLens
           </span>
-          <span className="text-[10px] text-slate-400 font-mono">v0.1.0</span>
+          <span className="text-[10px] text-slate-400 font-mono">v0.2.0</span>
         </div>
         <span
           className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono border ${

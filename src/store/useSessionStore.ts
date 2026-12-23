@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import type {
+  AutoReplyRule,
   BatchPayload,
   ByteOrder,
+  CustomFrameSchema,
   ProtocolKind,
   RawFrame,
   RegisterDataType,
@@ -38,6 +40,8 @@ interface SessionState {
 
   byteOrder: ByteOrder;
   registerDataType: RegisterDataType;
+  automationRules: AutoReplyRule[];
+  customSchema: CustomFrameSchema;
   errorMessage: string | null;
 
   setTransportKind: (kind: TransportKind) => void;
@@ -52,6 +56,8 @@ interface SessionState {
   setSelectedFrameId: (id: number | null) => void;
   setByteOrder: (order: ByteOrder) => void;
   setRegisterDataType: (dt: RegisterDataType) => void;
+  setAutomationRules: (rules: AutoReplyRule[]) => void;
+  setCustomSchema: (schema: CustomFrameSchema) => void;
   toggleWaveformPaused: () => void;
   setErrorMessage: (msg: string | null) => void;
 
@@ -93,6 +99,39 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   byteOrder: "ABCD",
   registerDataType: "float32",
+  automationRules: [
+    {
+      id: "rule-ack-1",
+      name: "Auto-ACK Slave 1 FC03",
+      enabled: false,
+      match_mode: "hex_prefix",
+      match_hex: "01 03 10",
+      reply_hex: "01 06 00 00 00 01",
+      append_crc16: true,
+      hit_count: 0,
+    },
+    {
+      id: "rule-ping-2",
+      name: "Heartbeat Reply (AA 55)",
+      enabled: false,
+      match_mode: "hex_prefix",
+      match_hex: "AA 55",
+      reply_hex: "55 AA 00 01",
+      append_crc16: false,
+      hit_count: 0,
+    },
+  ],
+  customSchema: {
+    name: "Modbus RTU 4-Ch Float32",
+    fields: [
+      { name: "Slave ID", offset: 0, length: 1, field_type: "u8", scale: 1, unit: "" },
+      { name: "Func Code", offset: 1, length: 1, field_type: "hex", scale: 1, unit: "" },
+      { name: "Temperature", offset: 3, length: 4, field_type: "f32_be", scale: 1, unit: "°C" },
+      { name: "Pressure", offset: 7, length: 4, field_type: "f32_be", scale: 1, unit: "kPa" },
+      { name: "Motor RPM", offset: 11, length: 4, field_type: "f32_be", scale: 1, unit: "rpm" },
+      { name: "Bus Voltage", offset: 15, length: 4, field_type: "f32_be", scale: 1, unit: "V" },
+    ],
+  },
   errorMessage: null,
 
   setTransportKind: (transportKind) => set({ transportKind }),
@@ -111,6 +150,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setSelectedFrameId: (selectedFrameId) => set({ selectedFrameId }),
   setByteOrder: (byteOrder) => set({ byteOrder }),
   setRegisterDataType: (registerDataType) => set({ registerDataType }),
+  setAutomationRules: (automationRules) => set({ automationRules }),
+  setCustomSchema: (customSchema) => set({ customSchema }),
   toggleWaveformPaused: () => set((s) => ({ waveformPaused: !s.waveformPaused })),
   setErrorMessage: (errorMessage) => set({ errorMessage }),
 
@@ -164,7 +205,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   exportConfig: () => {
     const s = get();
     return {
-      version: "0.1.0",
+      version: "0.2.0",
       transportKind: s.transportKind,
       protocol: s.protocol,
       mockRateHz: s.mockRateHz,
@@ -174,6 +215,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       tcpPort: s.tcpPort,
       byteOrder: s.byteOrder,
       registerDataType: s.registerDataType,
+      automationRules: s.automationRules,
+      customSchema: s.customSchema,
     };
   },
 
@@ -188,5 +231,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       tcpPort: cfg.tcpPort ?? s.tcpPort,
       byteOrder: cfg.byteOrder ?? s.byteOrder,
       registerDataType: cfg.registerDataType ?? s.registerDataType,
+      automationRules: cfg.automationRules ?? s.automationRules,
+      customSchema: cfg.customSchema ?? s.customSchema,
     })),
 }));

@@ -20,8 +20,8 @@
 无需配置开发环境，直接前往 GitHub Releases 下载最新安装包即可使用：
 
 * **Windows 10 / 11 (64 位)**：打开 [**GitHub Releases 最新版本**](https://github.com/LG0216/WireLens/releases/latest)，下载以下任意一种安装包：
-  * `WireLens_0.1.0_x64-setup.exe` *（NSIS 安装包，推荐）*
-  * `WireLens_0.1.0_x64_en-US.msi` *（MSI 安装包）*
+  * `WireLens_0.2.0_x64-setup.exe` *（NSIS 安装包，推荐）*
+  * `WireLens_0.2.0_x64_en-US.msi` *（MSI 安装包）*
 
 > **零硬件 10 秒体验**：安装打开后，保持默认的 **Mock Simulator** 模式，直接点击 **Connect**，无需外接开发板即可体验 60fps 多通道实时波形、Modbus RTU 逐字节语义解析与主从站交互轮询。
 
@@ -40,8 +40,12 @@
 
 ---
 
-## 核心功能（v0.1.0）
+## 核心功能（v0.2.0）
 
+- **自动化触发规则、压测与自定义解码引擎（`proto-script`）**：
+  - **自动应答规则引擎**：支持按 Hex 前缀、包含子串或任意接收帧触发，自动发送应答报文（支持自动追加 CRC-16）。
+  - **突发压测发送器（Stress Burst）**：支持按指定间隔（`0ms`~`1000ms`）连续发送最多 2,000 帧，用于设备抗压测试。
+  - **自定义私有二进制帧解码器**：通过 JSON 字段模板（偏移、`u8/i8/u16/i16/u32/f32`、大小端、缩放系数 `scale`、单位）实时解析任意私有协议。
 - **Modbus RTU / TCP + 通用串口 / TCP 调试**：
   - **可视化主站读写构造器（Master / Poll）**：支持 `FC03`、`FC04`、`FC06`、`FC10`，自动计算 CRC-16 校验码。
   - **定时轮询器（Auto-Poll）**：支持 `100ms` ~ `5000ms` 周期性自动轮询采集。
@@ -85,7 +89,8 @@ npm run tauri build
 WireLens/
 ├── crates/
 │   ├── proto-core/     # 传输层抽象（Serial/TCP/Mock）、环形缓冲区、遥测模拟器
-│   └── proto-modbus/   # CRC-16、RTU/TCP 编解码、语义解析器、4 种工业字节序编解码
+│   ├── proto-modbus/   # CRC-16、RTU/TCP 编解码、语义解析器、4 种工业字节序编解码
+│   └── proto-script/   # 自动应答触发规则引擎与自定义二进制帧模板解码器
 ├── src-tauri/          # Tauri v2 桌面运行时与 30Hz 批处理 IPC 管道
 ├── src/                # React + TypeScript + Tailwind 暗色工程工作台
 └── docs/               # CI 工作流模板与文档
@@ -95,8 +100,8 @@ WireLens/
 
 - [x] **Phase 1**：Rust 核心引擎、环形缓冲区、高频 Mock 模拟器、60fps Canvas 波形图、虚拟滚动报文流
 - [x] **Phase 2**：Modbus 主站可视化读写构造器、定时轮询器、Mock 从站响应闭环、`Ctrl+K` 命令面板、Windows 安装包
-- [ ] **Phase 3**：内置轻量脚本引擎（Rhai/Lua），支持自定义自动应答与压测规则
-- [ ] **Phase 4**：多协议插件化，逐步扩展 **CAN / CAN-FD (DBC 解析)**、**MQTT**、**BLE** 与自定义二进制帧模板
+- [x] **Phase 3**：自动应答触发规则引擎、突发压测发送器与自定义二进制协议模板解码器（`v0.2.0`）
+- [ ] **Phase 4**：多协议插件化，逐步扩展 **CAN / CAN-FD (DBC 解析)**、**MQTT** 与 **BLE**
 
 ## 开源协议
 

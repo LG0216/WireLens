@@ -11,6 +11,9 @@ use proto_core::{
 use proto_modbus::{
     build_rtu_read_response, decode_rtu_frame, decode_tcp_frame, DecodedModbusFrame,
 };
+use proto_script::{
+    decode_custom_frame, evaluate_rules, AutoReplyRule, CustomFrameResult, CustomFrameSchema,
+};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -30,6 +33,7 @@ pub struct AppState {
     pub mock_rate_hz: Arc<AtomicU32>,
     pub next_frame_id: Arc<AtomicU64>,
     pub tx_sender: Arc<Mutex<Option<mpsc::UnboundedSender<Vec<u8>>>>>,
+    pub rules: Arc<Mutex<Vec<AutoReplyRule>>>,
 }
 
 impl Default for AppState {
@@ -39,6 +43,7 @@ impl Default for AppState {
             mock_rate_hz: Arc::new(AtomicU32::new(60)),
             next_frame_id: Arc::new(AtomicU64::new(1)),
             tx_sender: Arc::new(Mutex::new(None)),
+            rules: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -80,6 +85,75 @@ fn decode_modbus_hex(hex: String, is_tcp: bool) -> Result<DecodedModbusFrame, St
     } else {
         decode_rtu_frame(&bytes)
     })
+}
+
+#[tauri::command]
+fn set_automation_rules(
+    state: State<'_, AppState>,
+    rules: Vec<AutoReplyRule>,
+) -> Result<(), String> {
+    if let Ok(mut guard) = state.rules.lock() {
+        *guard = rules;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn decode_custom_frame_hex(
+    hex: String,
+    schema: CustomFrameSchema,
+) -> Result<CustomFrameResult, String> {
+    let bytes = parse_hex_string(&hex)?;
+    Ok(decode_custom_frame(&bytes, &schema))
+}
+
+#[tauri::command]
+async fn run_stress_burst(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    hex: String,
+    count: u32,
+    interval_ms: u64,
+    protocol: ProtocolKind,
+) -> Result<u32, String> {
+    let bytes = parse_hex_string(&hex)?;
+    let clamped_count = count.clamp(1, 2_000);
+    let tx_opt = state.tx_sender.lock().ok().and_then(|g| g.clone());
+    let id_counter = state.next_frame_id.clone();
+
+    tokio::spawn(async move {
+        let decoded = match protocol {
+            ProtocolKind::ModbusRtu => Some(decode_rtu_frame(&bytes)),
+            ProtocolKind::ModbusTcp => Some(decode_tcp_frame(&bytes)),
+            ProtocolKind::Raw => None,
+        };
+        let summary = decoded
+            .as_ref()
+            .map(|d| format!("[Burst] {}", d.summary))
+            .or_else(|| Some(format!("[Burst TX] {}B", bytes.len())));
+        let crc_valid = decoded.as_ref().and_then(|d| d.crc_valid);
+
+        for _ in 0..clamped_count {
+            if let Some(tx) = &tx_opt {
+                let _ = tx.send(bytes.clone());
+            }
+            let frame = RawFrame {
+                id: id_counter.fetch_add(1, Ordering::Relaxed),
+                timestamp_us: now_us(),
+                direction: Direction::Tx,
+                protocol,
+                bytes: bytes.clone(),
+                summary: summary.clone(),
+                crc_valid,
+            };
+            let _ = app.emit("wirelens://tx", &frame);
+            if interval_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(interval_ms)).await;
+            }
+        }
+    });
+
+    Ok(clamped_count)
 }
 
 #[tauri::command]
@@ -149,6 +223,8 @@ async fn start_session(
     let frame_id_counter = state.next_frame_id.clone();
 
     let (tx_out, mut tx_rx) = mpsc::unbounded_channel::<Vec<u8>>();
+    let tx_out_for_rules = tx_out.clone();
+    let rules_arc = state.rules.clone();
     if let Ok(mut guard) = state.tx_sender.lock() {
         *guard = Some(tx_out);
     }
@@ -246,11 +322,33 @@ async fn start_session(
                             timestamp_us: pt.timestamp_us,
                             direction: Direction::Rx,
                             protocol,
-                            bytes,
+                            bytes: bytes.clone(),
                             summary: Some(decoded.summary),
                             crc_valid: decoded.crc_valid,
                         };
                         ring.push(frame);
+
+                        // Evaluate automation rules on last frame of tick to avoid flooding
+                        if i == to_generate - 1 {
+                            if let Ok(mut rules_guard) = rules_arc.lock() {
+                                let triggered = evaluate_rules(&mut rules_guard, &bytes);
+                                for m in triggered {
+                                    let _ = tx_out_for_rules.send(m.reply_bytes.clone());
+                                    let _ = app.emit(
+                                        "wirelens://tx",
+                                        &RawFrame {
+                                            id: frame_id_counter.fetch_add(1, Ordering::Relaxed),
+                                            timestamp_us: now_us(),
+                                            direction: Direction::Tx,
+                                            protocol,
+                                            bytes: m.reply_bytes,
+                                            summary: Some(format!("[Auto-Rule] {}", m.rule_name)),
+                                            crc_valid: None,
+                                        },
+                                    );
+                                }
+                            }
+                        }
 
                         // Downsample waveform to at most 2 points per 33ms tick (60Hz smooth)
                         if i == to_generate - 1 || (to_generate > 2 && i == to_generate / 2) {
@@ -415,6 +513,9 @@ pub fn run() {
             set_mock_rate,
             send_raw_hex,
             decode_modbus_hex,
+            set_automation_rules,
+            decode_custom_frame_hex,
+            run_stress_burst,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WireLens");
