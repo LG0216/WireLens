@@ -22,3 +22,4 @@ proto-modbus = { path = "../crates/proto-modbus" }
 proto-script = { path = "../crates/proto-script" }
 proto-can = { path = "../crates/proto-can" }
 proto-mqtt = { path = "../crates/proto-mqtt" }
+proto-ble = { path = "../crates/proto-ble" }

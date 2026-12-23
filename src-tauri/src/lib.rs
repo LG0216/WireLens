@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use proto_ble::{build_ble_gatt_wire_frame, decode_ble_wire_frame, DecodedBlePacket};
 use proto_can::{
     build_can_wire_frame, decode_can_with_dbc, default_automotive_dbc, parse_can_wire_frame,
     parse_dbc, DbcDatabase, DecodedCanFrame,
@@ -142,6 +143,12 @@ fn decode_mqtt_hex(hex: String) -> Result<DecodedMqttPacket, String> {
 }
 
 #[tauri::command]
+fn decode_ble_hex(hex: String) -> Result<DecodedBlePacket, String> {
+    let bytes = parse_hex_string(&hex)?;
+    Ok(decode_ble_wire_frame(&bytes))
+}
+
+#[tauri::command]
 async fn run_stress_burst(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -245,6 +252,7 @@ fn send_raw_hex(
             (summary, None)
         }
         ProtocolKind::Mqtt => (Some(decode_mqtt_packet(&bytes).summary), None),
+        ProtocolKind::BleGatt => (Some(decode_ble_wire_frame(&bytes).summary), None),
         ProtocolKind::Raw => (None, None),
     };
 
@@ -399,6 +407,32 @@ async fn start_session(
                                     false,
                                 );
                                 let decoded = decode_mqtt_packet(&wire);
+                                (wire, Some(decoded.summary), None)
+                            }
+                            ProtocolKind::BleGatt => {
+                                let mac = [0xD4, 0x36, 0x39, 0xA1, 0x02, 0xF8];
+                                let rssi = (-54i8).saturating_add(((sim.tick % 9) as i8) - 4);
+                                let wire = if sim.tick % 3 == 0 {
+                                    let temp_centi = (pt.channels[0] * 100.0) as i16;
+                                    build_ble_gatt_wire_frame(
+                                        mac,
+                                        rssi,
+                                        0x2A6E,
+                                        &temp_centi.to_le_bytes(),
+                                    )
+                                } else if sim.tick % 3 == 1 {
+                                    let hum_centi = ((pt.channels[1] - 40.0).clamp(0.0, 100.0) * 100.0) as u16;
+                                    build_ble_gatt_wire_frame(
+                                        mac,
+                                        rssi,
+                                        0x2A6F,
+                                        &hum_centi.to_le_bytes(),
+                                    )
+                                } else {
+                                    let batt = ((pt.channels[3] - 20.0) * 15.0).clamp(10.0, 100.0) as u8;
+                                    build_ble_gatt_wire_frame(mac, rssi, 0x2A19, &[batt])
+                                };
+                                let decoded = decode_ble_wire_frame(&wire);
                                 (wire, Some(decoded.summary), None)
                             }
                             _ => {
@@ -624,6 +658,7 @@ pub fn run() {
             set_dbc_content,
             decode_can_hex,
             decode_mqtt_hex,
+            decode_ble_hex,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WireLens");

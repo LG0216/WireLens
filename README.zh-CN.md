@@ -20,8 +20,8 @@
 无需配置开发环境，直接前往 GitHub Releases 下载最新安装包即可使用：
 
 * **Windows 10 / 11 (64 位)**：打开 [**GitHub Releases 最新版本**](https://github.com/LG0216/WireLens/releases/latest)，下载以下任意一种安装包：
-  * `WireLens_0.3.0_x64-setup.exe` *（NSIS 安装包，推荐）*
-  * `WireLens_0.3.0_x64_en-US.msi` *（MSI 安装包）*
+  * `WireLens_0.4.0_x64-setup.exe` *（NSIS 安装包，推荐）*
+  * `WireLens_0.4.0_x64_en-US.msi` *（MSI 安装包）*
 
 > **零硬件 10 秒体验**：安装打开后，保持默认的 **Mock Simulator** 模式，直接点击 **Connect**，无需外接开发板即可体验 60fps 多通道实时波形、Modbus RTU 逐字节语义解析与主从站交互轮询。
 
@@ -40,9 +40,11 @@
 
 ---
 
-## 核心功能（v0.3.0）
+## 核心功能（v0.4.0）
 
-- **多协议工程工作台（`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `Raw 串口/TCP`）**：
+- **多协议工程工作台（`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `BLE GATT` · `Raw 串口/TCP`）**：
+  - **BLE GATT 协议解析（`proto-ble`）**：支持解析 MAC 地址、RSSI（dBm）及标准 GATT 通知特征值（温湿度 `0x2A6E`/`0x2A6F`、电量 `0x2A19`、心率 `0x2A37`），内置零硬件 BLE 传感器模拟流。
+  - **交互式示波器（缩放、平移、十字光标与导出）**：支持滚轮/按钮 `1x~8x` 缩放、拖拽平移、悬停十字准星精确读数，以及一键导出高清 **PNG 图片**与 **CSV 时序数据**。
   - **CAN / CAN-FD 与标准 DBC 信号解析（`proto-can`）**：内置标准 `.dbc` 解析器（支持 `BO_`/`SG_`、Intel/Motorola 字节序、比例系数与偏移量），支持在线编辑 `.dbc` 模板，内置电动车 BMS / 电机模拟数据流。
   - **MQTT v3.1.1 抓包与载荷检视（`proto-mqtt`）**：纯 Rust 轻量 MQTT 报文编解码，实时展示 Packet Type、QoS、Retain、Topic 与 JSON/UTF-8 载荷。
   - **中 / 英文界面一键切换**：顶部工具栏支持随时切换简体中文与英文界面。
@@ -96,7 +98,8 @@ WireLens/
 │   ├── proto-modbus/   # CRC-16、RTU/TCP 编解码、语义解析器、4 种工业字节序编解码
 │   ├── proto-script/   # 自动应答触发规则引擎与自定义二进制帧模板解码器
 │   ├── proto-can/      # CAN / CAN-FD 帧编解码与标准 DBC 信号解析器
-│   └── proto-mqtt/     # 纯 Rust MQTT v3.1.1 协议编解码与载荷检视器
+│   ├── proto-mqtt/     # 纯 Rust MQTT v3.1.1 协议编解码与载荷检视器
+│   └── proto-ble/      # BLE GATT 广播与通知特征值解析器
 ├── src-tauri/          # Tauri v2 桌面运行时与 30Hz 批处理 IPC 管道
 ├── src/                # React + TypeScript + Tailwind 暗色工程工作台
 └── docs/               # CI 工作流模板与文档

@@ -4,6 +4,7 @@ export type ProtocolKind =
   | "modbus_tcp"
   | "can_bus"
   | "mqtt"
+  | "ble_gatt"
   | "raw";
 export type UiLang = "zh" | "en";
 export type ByteOrder = "ABCD" | "DCBA" | "BADC" | "CDAB";
@@ -146,6 +147,21 @@ export interface DecodedMqttPacket {
   topic: string | null;
   payload_text: string | null;
   summary: string;
+}
+
+export interface DecodedBleField {
+  name: string;
+  value: string;
+}
+
+export interface DecodedBlePacket {
+  kind: string;
+  mac_address: string;
+  rssi_dbm: number;
+  uuid16_hex: string;
+  characteristic_name: string;
+  summary: string;
+  fields: DecodedBleField[];
 }
 
 export interface WorkspaceConfig {

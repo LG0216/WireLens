@@ -20,8 +20,8 @@ Built with **Rust + Tauri v2 + React + TypeScript**.
 No build tools required — download the latest Windows installer directly from GitHub Releases:
 
 * **Windows 10 / 11 (x64)**: Go to [**GitHub Releases (Latest)**](https://github.com/LG0216/WireLens/releases/latest) and download:
-  * `WireLens_0.3.0_x64-setup.exe` *(NSIS installer, recommended)*
-  * `WireLens_0.3.0_x64_en-US.msi` *(MSI installer)*
+  * `WireLens_0.4.0_x64-setup.exe` *(NSIS installer, recommended)*
+  * `WireLens_0.4.0_x64_en-US.msi` *(MSI installer)*
 
 > **Zero-Hardware Experience**: Launch WireLens and click **Connect** in **Mock Simulator** mode to experience 60fps multi-channel waveforms, Modbus RTU semantic decoding, and interactive Master/Slave polling immediately without a physical board.
 
@@ -40,9 +40,11 @@ No build tools required — download the latest Windows installer directly from 
 
 ---
 
-## Key Features (v0.3.0)
+## Key Features (v0.4.0)
 
-- **Multi-Protocol Support (`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `Raw Serial/TCP`)**:
+- **Multi-Protocol Support (`Modbus RTU/TCP` · `CAN / CAN-FD (DBC)` · `MQTT v3.1.1` · `BLE GATT` · `Raw Serial/TCP`)**:
+  - **BLE GATT Packet Decoder (`proto-ble`)**: Decodes MAC address, RSSI (dBm), and standard GATT Notify characteristics (`0x2A6E` Temperature, `0x2A6F` Humidity, `0x2A19` Battery, `0x2A37` Heart Rate) with zero-hardware BLE sensor simulation.
+  - **Interactive Oscilloscope (Zoom, Pan, Crosshair & Export)**: Mouse wheel zoom (`1x–8x`), drag pan, hover crosshair with live multi-channel value tooltip, plus one-click **PNG** and **CSV** waveform export.
   - **CAN / CAN-FD & DBC Signal Decoder (`proto-can`)**: Built-in `.dbc` parser (`BO_`/`SG_`, Intel & Motorola byte orders, scale/offset) with live automotive BMS & Motor telemetry simulation and editable DBC definitions.
   - **MQTT v3.1.1 Packet Inspector (`proto-mqtt`)**: Pure-Rust wire packet decoder for `CONNECT`, `PUBLISH`, `SUBSCRIBE`, `PING`, showing Topic, QoS, Retain, and JSON/UTF-8 payload.
   - **Bilingual UI (`中文` / `EN`)**: One-click language switcher directly in the top bar.
@@ -96,7 +98,8 @@ WireLens/
 │   ├── proto-modbus/   # CRC-16, RTU/TCP codecs, semantic decoder, 4-mode byte-order codecs
 │   ├── proto-script/   # Auto-reply rule engine & custom binary frame schema decoder
 │   ├── proto-can/      # CAN / CAN-FD frame codec & standard DBC signal decoder
-│   └── proto-mqtt/     # Pure-Rust MQTT v3.1.1 wire packet codec & inspector
+│   ├── proto-mqtt/     # Pure-Rust MQTT v3.1.1 wire packet codec & inspector
+│   └── proto-ble/      # BLE GATT advertisement & notification characteristic decoder
 ├── src-tauri/          # Tauri v2 desktop runtime & 30Hz batched IPC streaming bridge
 ├── src/                # React + TypeScript + Tailwind dark-mode engineering workbench
 └── docs/               # CI workflow template and documentation

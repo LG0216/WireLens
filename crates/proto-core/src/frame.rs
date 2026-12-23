@@ -14,6 +14,7 @@ pub enum ProtocolKind {
     ModbusTcp,
     CanBus,
     Mqtt,
+    BleGatt,
     Raw,
 }
 

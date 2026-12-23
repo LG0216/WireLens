@@ -88,7 +88,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           <span className="font-semibold text-sm tracking-tight text-slate-100">
             WireLens
           </span>
-          <span className="text-[10px] text-slate-400 font-mono">v0.3.0</span>
+          <span className="text-[10px] text-slate-400 font-mono">v0.4.0</span>
         </div>
         <span
           className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono border ${
@@ -124,6 +124,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenPalette }) => {
           <option value="modbus_tcp">Modbus TCP</option>
           <option value="can_bus">CAN / CAN-FD (DBC)</option>
           <option value="mqtt">MQTT v3.1.1</option>
+          <option value="ble_gatt">BLE GATT (Notify)</option>
           <option value="raw">Raw Hex / ASCII</option>
         </select>
 

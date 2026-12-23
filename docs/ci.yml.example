@@ -15,7 +15,7 @@ jobs:
       - name: Install Linux serial dependencies
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
       - name: Test all Rust protocol crates
-        run: cargo test -p proto-core -p proto-modbus -p proto-script -p proto-can -p proto-mqtt
+        run: cargo test -p proto-core -p proto-modbus -p proto-script -p proto-can -p proto-mqtt -p proto-ble
 
   frontend-build:
     name: Frontend Typecheck & Build

@@ -20,6 +20,7 @@ import {
   decodeRegisterPairInt32,
 } from "../lib/modbusClient";
 import {
+  decodeBleHex,
   decodeCanHex,
   decodeMqttHex,
   sendHexFrame,
@@ -28,6 +29,7 @@ import {
 import { I18N } from "../lib/i18n";
 import type {
   ByteOrder,
+  DecodedBlePacket,
   DecodedCanFrame,
   DecodedMqttPacket,
   RegisterDataType,
@@ -63,6 +65,7 @@ export const InspectorPanel: React.FC = () => {
   const [mqttDecoded, setMqttDecoded] = useState<DecodedMqttPacket | null>(
     null
   );
+  const [bleDecoded, setBleDecoded] = useState<DecodedBlePacket | null>(null);
   const [editingDbc, setEditingDbc] = useState(false);
   const [dbcDraft, setDbcDraft] = useState(dbcText);
 
@@ -139,7 +142,8 @@ export const InspectorPanel: React.FC = () => {
     if (!selectedFrame) return null;
     if (
       selectedFrame.protocol === "can_bus" ||
-      selectedFrame.protocol === "mqtt"
+      selectedFrame.protocol === "mqtt" ||
+      selectedFrame.protocol === "ble_gatt"
     ) {
       return null;
     }
@@ -150,18 +154,26 @@ export const InspectorPanel: React.FC = () => {
     if (!selectedFrame) {
       setCanDecoded(null);
       setMqttDecoded(null);
+      setBleDecoded(null);
       return;
     }
     const hex = bytesToHex(selectedFrame.bytes);
     if (selectedFrame.protocol === "can_bus") {
       decodeCanHex(hex).then(setCanDecoded);
       setMqttDecoded(null);
+      setBleDecoded(null);
     } else if (selectedFrame.protocol === "mqtt") {
       decodeMqttHex(hex).then(setMqttDecoded);
       setCanDecoded(null);
+      setBleDecoded(null);
+    } else if (selectedFrame.protocol === "ble_gatt") {
+      decodeBleHex(hex).then(setBleDecoded);
+      setCanDecoded(null);
+      setMqttDecoded(null);
     } else {
       setCanDecoded(null);
       setMqttDecoded(null);
+      setBleDecoded(null);
     }
   }, [selectedFrame, dbcText]);
 
@@ -572,6 +584,33 @@ export const InspectorPanel: React.FC = () => {
                 <pre className="p-2 rounded bg-slate-900 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap break-all">
                   {mqttDecoded?.payload_text ?? "-"}
                 </pre>
+              </div>
+            </div>
+          ) : selectedFrame?.protocol === "ble_gatt" ? (
+            <div className="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden text-xs">
+              <div className="px-2.5 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
+                <span className="font-semibold text-cyan-300 font-mono">
+                  BLE {bleDecoded?.kind ?? "GATT"}
+                </span>
+                <span className="font-mono text-[11px] text-emerald-400">
+                  {bleDecoded ? `${bleDecoded.rssi_dbm} dBm` : ""}
+                </span>
+              </div>
+              <div className="divide-y divide-slate-800/70">
+                {(bleDecoded?.fields ?? []).map((f) => (
+                  <div
+                    key={f.name}
+                    className="px-2.5 py-2 flex items-center justify-between"
+                  >
+                    <span className="text-slate-400">{f.name}</span>
+                    <span className="font-mono text-cyan-300 font-semibold">
+                      {f.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="p-2.5 border-t border-slate-800 bg-slate-900/40 font-mono text-[10px] text-slate-400 break-all">
+                {bytesToHex(selectedFrame.bytes)}
               </div>
             </div>
           ) : !selectedFrame || !decoded ? (

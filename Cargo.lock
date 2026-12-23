@@ -2191,15 +2191,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "proto-ble"
+version = "0.4.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "proto-can"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "proto-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2210,7 +2217,7 @@ dependencies = [
 
 [[package]]
 name = "proto-modbus"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "thiserror 2.0.23",
@@ -2218,14 +2225,14 @@ dependencies = [
 
 [[package]]
 name = "proto-mqtt"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "proto-script"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "proto-modbus",
  "serde",
@@ -4017,8 +4024,9 @@ dependencies = [
 
 [[package]]
 name = "wirelens-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
+ "proto-ble",
  "proto-can",
  "proto-core",
  "proto-modbus",

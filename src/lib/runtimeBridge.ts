@@ -9,6 +9,7 @@ import { isTauriRuntime, useSessionStore } from "../store/useSessionStore";
 import type {
   AutoReplyRule,
   BatchPayload,
+  DecodedBlePacket,
   DecodedCanFrame,
   DecodedMqttPacket,
   ProtocolKind,
@@ -375,4 +376,17 @@ export async function decodeMqttHex(
     payload_text: null,
     summary: `MQTT (${bytes.length}B)`,
   };
+}
+
+export async function decodeBleHex(
+  hex: string
+): Promise<DecodedBlePacket | null> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<DecodedBlePacket>("decode_ble_hex", { hex });
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
