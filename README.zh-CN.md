@@ -124,6 +124,10 @@ WireLens/
 - [x] **Phase 3**：自动应答触发规则引擎、突发压测发送器与自定义二进制协议模板解码器（`v0.2.0`）
 - [x] **Phase 4**：**CAN / CAN-FD (DBC)** 信号解析、**MQTT v3.1.1** 抓包检视器与 **中 / 英文界面切换**（`v0.3.0`）
 
+## 姊妹开源项目
+
+* **[FieldLens](https://github.com/LG0216/FieldLens)** — 面向工业自动化与楼宇自控的现代开源 **OPC-UA / BACnet / Siemens S7** 调试客户端（UaExpert / Yabe 平替）。
+
 ## 开源协议
 
 [MIT](./LICENSE)

@@ -124,6 +124,10 @@ WireLens/
 - [x] **Phase 3**: Auto-reply trigger rule engine, stress burst sender, and custom binary frame schema decoder (`v0.2.0`)
 - [x] **Phase 4**: **CAN / CAN-FD (DBC)** signal decoder, **MQTT v3.1.1** wire packet inspector, and bilingual **EN / 中文** UI (`v0.3.0`)
 
+## Sister Project
+
+* **[FieldLens](https://github.com/LG0216/FieldLens)** — Modern, ultra-lightweight open-source **OPC-UA, BACnet/IP & Siemens S7** debugging client (UaExpert / Yabe alternative).
+
 ## License
 
 [MIT](./LICENSE)
