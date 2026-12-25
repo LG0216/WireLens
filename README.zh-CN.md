@@ -11,7 +11,19 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/LG0216/WireLens?label=下载%20Windows%20安装包&color=10b981)](https://github.com/LG0216/WireLens/releases/latest)
 
+<br/>
+
+![WireLens 主工作台 — 60fps 实时示波器、虚拟滚动报文流与 Modbus 寄存器字节序面板](./docs/screenshots/workbench.png)
+
 </div>
+
+---
+
+## 界面预览
+
+| 逐字节语义解码器（CRC-16 校验） | 自动化触发规则、突发压测与自定义二进制解码器 |
+| :---: | :---: |
+| ![逐字节语义解码器](./docs/screenshots/decoder.png) | ![自动化与自定义二进制解码器](./docs/screenshots/automation.png) |
 
 ---
 
@@ -115,3 +127,5 @@ WireLens/
 ## 开源协议
 
 [MIT](./LICENSE)
+
+[Linux.do](https://linux.do/) — 友善、开放的技术社区 / A friendly, open tech community.

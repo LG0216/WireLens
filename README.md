@@ -11,7 +11,19 @@ Built with **Rust + Tauri v2 + React + TypeScript**.
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/LG0216/WireLens?label=Download%20Windows%20Installer&color=10b981)](https://github.com/LG0216/WireLens/releases/latest)
 
+<br/>
+
+![WireLens Main Workbench — 60fps Oscilloscope, Virtualized Frame Stream & Modbus Registers](./docs/screenshots/workbench.png)
+
 </div>
+
+---
+
+## Screenshots
+
+| Byte-Level Semantic Frame Decoder (CRC-16) | Automation Rules, Stress Burst & Custom Binary Decoder |
+| :---: | :---: |
+| ![Frame Semantic Decoder](./docs/screenshots/decoder.png) | ![Automation & Custom Binary Decoder](./docs/screenshots/automation.png) |
 
 ---
 
